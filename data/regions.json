@@ -1,0 +1,678 @@
+{
+  "schema": 1,
+  "source": "https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/refs/heads/main/assets/latest_carrier_id/carrier_list.textpb",
+  "countries": [
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "latitude": "21.0285",
+      "longitude": "105.8542",
+      "carriers": [
+        {
+          "name": "Mobifone",
+          "numeric": "45201"
+        },
+        {
+          "name": "Vinaphone",
+          "numeric": "45202"
+        },
+        {
+          "name": "Viettel Telecom",
+          "numeric": "45204"
+        },
+        {
+          "name": "Vietnamobile",
+          "numeric": "45205"
+        },
+        {
+          "name": "Gmobile",
+          "numeric": "45207"
+        },
+        {
+          "name": "Viettel Mobile",
+          "numeric": "45208"
+        },
+        {
+          "name": "Wintel",
+          "numeric": "45209"
+        }
+      ]
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "latitude": "13.7563",
+      "longitude": "100.5018",
+      "carriers": [
+        {
+          "name": "CAT CDMA",
+          "numeric": "52000"
+        },
+        {
+          "name": "AIS GSM",
+          "numeric": "52001"
+        },
+        {
+          "name": "AIS",
+          "numeric": "52003"
+        },
+        {
+          "name": "ACT Mobile",
+          "numeric": "52015"
+        },
+        {
+          "name": "dtac",
+          "numeric": "52018"
+        },
+        {
+          "name": "dtac ",
+          "numeric": "52005"
+        },
+        {
+          "name": "True Move",
+          "numeric": "52099"
+        },
+        {
+          "name": "TrueMove H 4G LTE",
+          "numeric": "52004"
+        },
+        {
+          "name": "ACeS",
+          "numeric": "52020"
+        },
+        {
+          "name": "TOT",
+          "numeric": "52047"
+        }
+      ]
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "latitude": "38.9072",
+      "longitude": "-77.0369",
+      "carriers": [
+        {
+          "name": "T-Mobile - US",
+          "numeric": "310026"
+        },
+        {
+          "name": "Consolidated Telcom",
+          "numeric": "310060"
+        },
+        {
+          "name": "Corr Wireless Communications LLC",
+          "numeric": "310080"
+        },
+        {
+          "name": "New Mexico RSA 4 East Ltd. Partnership",
+          "numeric": "310100"
+        },
+        {
+          "name": "High Plains Midwest LLC, dba Wetlink Communications",
+          "numeric": "310340"
+        },
+        {
+          "name": "Mohave Cellular L.P.",
+          "numeric": "310350"
+        },
+        {
+          "name": "Cellular Network Partnership dba Pioneer Cellular",
+          "numeric": "310360"
+        },
+        {
+          "name": "Guamcell Cellular and Paging",
+          "numeric": "310370"
+        },
+        {
+          "name": "AT&T",
+          "numeric": "310030"
+        },
+        {
+          "name": "TX-11 Acquistion LLC",
+          "numeric": "310390"
+        },
+        {
+          "name": "Wave Runner LLC",
+          "numeric": "310400"
+        },
+        {
+          "name": "Cincinnati Bell Wireless LLC",
+          "numeric": "310420"
+        },
+        {
+          "name": "Alaska Digitel LLC",
+          "numeric": "310430"
+        },
+        {
+          "name": "Numerex Corp.",
+          "numeric": "310440"
+        },
+        {
+          "name": "North East Cellular Inc.",
+          "numeric": "310450"
+        },
+        {
+          "name": "TMP Corporation",
+          "numeric": "310460"
+        },
+        {
+          "name": "Choice Phone LLC",
+          "numeric": "310480"
+        },
+        {
+          "name": "Public Service Cellular, Inc.",
+          "numeric": "310500"
+        },
+        {
+          "name": "Airtel Wireless LLC",
+          "numeric": "310510"
+        },
+        {
+          "name": "VeriSign",
+          "numeric": "310520"
+        },
+        {
+          "name": "Oklahoma Western Telephone Company",
+          "numeric": "310540"
+        },
+        {
+          "name": "UBET Wireless",
+          "numeric": "310960"
+        },
+        {
+          "name": "Globalstar USA",
+          "numeric": "310970"
+        },
+        {
+          "name": "MCI",
+          "numeric": "310010"
+        },
+        {
+          "name": "Mobile Tel Inc.",
+          "numeric": "310013"
+        },
+        {
+          "name": "Cricket Wireless",
+          "numeric": "310150"
+        },
+        {
+          "name": "North Sight Communications Inc.",
+          "numeric": "310017"
+        },
+        {
+          "name": "Union Telephone Company",
+          "numeric": "310020"
+        },
+        {
+          "name": "Nevada Wireless LLC",
+          "numeric": "310034"
+        },
+        {
+          "name": "MTA Communications dba MTA Wireless",
+          "numeric": "310040"
+        },
+        {
+          "name": "ACS Wireless Inc.",
+          "numeric": "310050"
+        },
+        {
+          "name": "Pacific Telecom Inc",
+          "numeric": "310110"
+        },
+        {
+          "name": "Sprint",
+          "numeric": "310120"
+        },
+        {
+          "name": "Carolina West Wireless",
+          "numeric": "310130"
+        },
+        {
+          "name": "GTA Wireless LLC",
+          "numeric": "310140"
+        },
+        {
+          "name": "West Central Wireless",
+          "numeric": "310180"
+        },
+        {
+          "name": "Alaska Wireless Communications LLC",
+          "numeric": "310190"
+        },
+        {
+          "name": "Nep Cellcorp Inc.",
+          "numeric": "310290"
+        },
+        {
+          "name": "Smith Bagley Inc, dba Cellular One",
+          "numeric": "310320"
+        },
+        {
+          "name": "AN Subsidiary LLC",
+          "numeric": "310330"
+        },
+        {
+          "name": "Wireless Solutions International",
+          "numeric": "310550"
+        },
+        {
+          "name": "MTPCS LLC",
+          "numeric": "310570"
+        },
+        {
+          "name": "Elkhart Telephone Co. Inc. dba Epic Touch Co.",
+          "numeric": "310610"
+        },
+        {
+          "name": "Coleman County Telecommunications Inc. (Trans Texas PCS)",
+          "numeric": "310620"
+        },
+        {
+          "name": "Jasper Wireless Inc.",
+          "numeric": "310650"
+        },
+        {
+          "name": "AT&T Mobility Vanguard Services",
+          "numeric": "310670"
+        },
+        {
+          "name": "Limitless Mobile",
+          "numeric": "310690"
+        },
+        {
+          "name": "Cross Valiant Cellular Partnership",
+          "numeric": "310700"
+        },
+        {
+          "name": "Arctic Slopo Telephone Association Cooperative",
+          "numeric": "310710"
+        },
+        {
+          "name": "Wireless Solutions International Inc.",
+          "numeric": "310720"
+        },
+        {
+          "name": "Sea Mobile",
+          "numeric": "310730"
+        },
+        {
+          "name": "East Kentucky Network LLC dba Appalachian Wireless",
+          "numeric": "310750"
+        },
+        {
+          "name": "Panhandle Telecommunications Systems Inc.",
+          "numeric": "310760"
+        },
+        {
+          "name": "Iowa Wireless Services LLC dba I Wireless",
+          "numeric": "310770"
+        },
+        {
+          "name": "Connect Net Inc",
+          "numeric": "310780"
+        },
+        {
+          "name": "PinPoint Communications Inc.",
+          "numeric": "310790"
+        },
+        {
+          "name": "Brazos Cellular Communications Ltd.",
+          "numeric": "310810"
+        },
+        {
+          "name": "South Canaan Cellular Communications Co. LP",
+          "numeric": "310820"
+        },
+        {
+          "name": "Caprock Cellular Ltd. Partnership",
+          "numeric": "310830"
+        },
+        {
+          "name": "Edge Mobile LLC",
+          "numeric": "310840"
+        },
+        {
+          "name": "Aeris Communications, Inc.",
+          "numeric": "310850"
+        },
+        {
+          "name": "TX RSA 15B2, LP dba Five Star Wireless",
+          "numeric": "310860"
+        },
+        {
+          "name": "Kaplan Telephone Company Inc.",
+          "numeric": "310870"
+        },
+        {
+          "name": "Advantage Cellular Systems, Inc.",
+          "numeric": "310880"
+        },
+        {
+          "name": "Mid-Rivers",
+          "numeric": "310900"
+        },
+        {
+          "name": "Southern IL RSA Partnership dba First Cellular of Southern Illinois",
+          "numeric": "310910"
+        },
+        {
+          "name": "James Valley",
+          "numeric": "310920"
+        },
+        {
+          "name": "Copper Valley Wireless",
+          "numeric": "310930"
+        },
+        {
+          "name": "C Spire",
+          "numeric": "310023"
+        },
+        {
+          "name": "Verizon Wireless",
+          "numeric": "310012"
+        },
+        {
+          "name": "nTelos",
+          "numeric": "310470"
+        },
+        {
+          "name": "Android Emulator",
+          "numeric": "310995"
+        },
+        {
+          "name": "Google Fi",
+          "numeric": "310120"
+        },
+        {
+          "name": "Inland Cellular",
+          "numeric": "310580"
+        },
+        {
+          "name": "ALU Test-SIM",
+          "numeric": "310028"
+        },
+        {
+          "name": "Testing US",
+          "numeric": "310014"
+        },
+        {
+          "name": "Evolve",
+          "numeric": "310990"
+        },
+        {
+          "name": "C Spire-US",
+          "numeric": "310023"
+        },
+        {
+          "name": "Google Fi-Sprint",
+          "numeric": "310120"
+        }
+      ]
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "latitude": "51.5074",
+      "longitude": "-0.1278",
+      "carriers": [
+        {
+          "name": "EE",
+          "numeric": "23431"
+        },
+        {
+          "name": "Cable and Wireless Guensey Ltd",
+          "numeric": "23455"
+        },
+        {
+          "name": "Mapesbury Communications Ltd.",
+          "numeric": "23401"
+        },
+        {
+          "name": "O2",
+          "numeric": "23410"
+        },
+        {
+          "name": "Jersey Telenet Ltd",
+          "numeric": "23403"
+        },
+        {
+          "name": "FMS Solutions Ltd",
+          "numeric": "23404"
+        },
+        {
+          "name": "Spitfire Network Services Ltd",
+          "numeric": "23405"
+        },
+        {
+          "name": "Internet One Ltd",
+          "numeric": "23406"
+        },
+        {
+          "name": "Cable and Wireless plc",
+          "numeric": "23407"
+        },
+        {
+          "name": "Wire9 Telecom plc",
+          "numeric": "23409"
+        },
+        {
+          "name": "Ntework Rail Infrastructure Ltd",
+          "numeric": "23412"
+        },
+        {
+          "name": "Hay Systems Ltd",
+          "numeric": "23414"
+        },
+        {
+          "name": "Opal Telecom Ltd",
+          "numeric": "23416"
+        },
+        {
+          "name": "Flextel Ltd",
+          "numeric": "23417"
+        },
+        {
+          "name": "Teleware plc",
+          "numeric": "23419"
+        },
+        {
+          "name": "Three Mobile",
+          "numeric": "23420"
+        },
+        {
+          "name": "Jersey Telecom",
+          "numeric": "23450"
+        },
+        {
+          "name": "Manx Telecom",
+          "numeric": "23458"
+        },
+        {
+          "name": "Inquam Telecom (Holdings) Ltd.",
+          "numeric": "23475"
+        },
+        {
+          "name": "British Telecom",
+          "numeric": "23400"
+        },
+        {
+          "name": "Airwave mmO2 Ltd",
+          "numeric": "23478"
+        },
+        {
+          "name": "Gamma",
+          "numeric": "23439"
+        },
+        {
+          "name": "Sky",
+          "numeric": "23457"
+        },
+        {
+          "name": "Emergency Services Network",
+          "numeric": "23471"
+        },
+        {
+          "name": "TANGO",
+          "numeric": "23453"
+        },
+        {
+          "name": "Spusu GB",
+          "numeric": "23440"
+        },
+        {
+          "name": "TANGO-UK",
+          "numeric": "23453"
+        }
+      ]
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "latitude": "35.6762",
+      "longitude": "139.6503",
+      "carriers": [
+        {
+          "name": "SoftBank",
+          "numeric": "44020"
+        },
+        {
+          "name": "eMobile",
+          "numeric": "44000"
+        },
+        {
+          "name": "IIJmio",
+          "numeric": "44003"
+        },
+        {
+          "name": "OCN MOBILE ONE",
+          "numeric": "44013"
+        },
+        {
+          "name": "Rakuten Mobile(MNO)",
+          "numeric": "44011"
+        },
+        {
+          "name": "DOCOMO MVNO",
+          "numeric": "44010"
+        }
+      ]
+    },
+    {
+      "code": "KR",
+      "name": "South Korea",
+      "latitude": "37.5665",
+      "longitude": "126.978",
+      "carriers": [
+        {
+          "name": "KT",
+          "numeric": "45002"
+        },
+        {
+          "name": "SK Telecom",
+          "numeric": "45005"
+        },
+        {
+          "name": "LG U+",
+          "numeric": "45006"
+        },
+        {
+          "name": "SK Telink",
+          "numeric": "45011"
+        }
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "latitude": "1.3521",
+      "longitude": "103.8198",
+      "carriers": [
+        {
+          "name": "Singtel",
+          "numeric": "52501"
+        },
+        {
+          "name": "M1",
+          "numeric": "52503"
+        },
+        {
+          "name": "StarHub",
+          "numeric": "52505"
+        },
+        {
+          "name": "Digital Trunked Radio Network",
+          "numeric": "52512"
+        },
+        {
+          "name": "Sunsurf",
+          "numeric": "52504"
+        }
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "latitude": "52.52",
+      "longitude": "13.405",
+      "carriers": [
+        {
+          "name": "O2",
+          "numeric": "26203"
+        },
+        {
+          "name": "O2",
+          "numeric": "26207"
+        },
+        {
+          "name": "Arcor AG & Co.",
+          "numeric": "26210"
+        },
+        {
+          "name": "Dolphin Telecom (Deutschland) GmbH",
+          "numeric": "26212"
+        },
+        {
+          "name": "Mobilcom Multimedia GmbH",
+          "numeric": "26213"
+        },
+        {
+          "name": "Group 3G UMTS GmbH (Quam)",
+          "numeric": "26214"
+        },
+        {
+          "name": "Airdata AG",
+          "numeric": "26215"
+        },
+        {
+          "name": "Siemens AG, ICMNPGUSTA",
+          "numeric": "26276"
+        },
+        {
+          "name": "Vodafone Lab",
+          "numeric": "26209"
+        },
+        {
+          "name": "Telekom",
+          "numeric": "26201"
+        },
+        {
+          "name": "Vodafone",
+          "numeric": "26202"
+        },
+        {
+          "name": "Voiceworks DE",
+          "numeric": "26220"
+        },
+        {
+          "name": "1&1",
+          "numeric": "26223"
+        }
+      ]
+    }
+  ],
+  "carrier_source_sha256": "a6a8cc44afb9ad091bda816da98e546c0d8eac86851ee28656ee6802e5ca0825",
+  "retrieved": "2026-10-14",
+  "license": "AOSP Apache-2.0; factual carrier-name/MCC-MNC subset",
+  "location_note": "Approximate city reference coordinates authored for GPS test profiles; not a real location fix."
+}

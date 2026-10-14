@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "active": [
+    "model profile preview/random",
+    "ChangeInfo + API probe",
+    "profile backup/restore",
+    "app backup/restore with same APK UID",
+    "TWRP partition discovery/backup/restore",
+    "scrcpy mirror toggle",
+    "single APK install",
+    "Always View",
+    "app selection",
+    "backup hash verification",
+    "explicit app safety rollback",
+    "sequential queue"
+  ],
+  "disabled": [
+    "Country writer",
+    "independent random hardware/identity",
+    "Google disable",
+    "automatic APK folder install",
+    "cross-device app data migration",
+    "UID remapping"
+  ],
+  "preview_limits": [
+    "One real S9 tested",
+    "Boot/Data restore tested; raw System/Vendor/EFS acceptance pending",
+    "No Android Keystore/login guarantee",
+    "No native/attestation claims"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": "0.3.1",
+  "offline_tests": 125,
+  "random_rounds": 500,
+  "software_implemented": [
+    "consistent-random",
+    "split-apk-install-verify",
+    "private-data-restore-uid-mcs-path-mapping",
+    "restore-data-readback",
+    "disk-preflight",
+    "same-source-partition-restore",
+    "restore-checkpoint-verify",
+    "persistent-sequential-multi-device-queue",
+    "global-serial-lease",
+    "gui-actions-error-progress"
+  ],
+  "new_physical_device_tests": 0,
+  "physical_acceptance_pending": [
+    "SIM API: still empty on SIM absent S9",
+    "restore to reinstalled app UID: disconnected before data write",
+    "mirror and system acceptance in this session",
+    "two real S9"
+  ],
+  "auto_replay_writes": false,
+  "physical_acceptance_status": "partial; USB unavailable; see DEVICE-ACCEPTANCE.json"
+}

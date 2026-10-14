@@ -1,0 +1,1 @@
+HChanger original SVG icon set, authored as vector geometry for this project. Pchanger 4.4 FXML/CSS remains the layout reference; no original Pchanger icon images are used by this theme. No controller or activation code copied.

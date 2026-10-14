@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "S9 - Extended tắt, giữ danh tính hiện tại",
+  "source": "Baseline ROM Extended đã kiểm chứng trên S9; không kèm dữ liệu model bên thứ ba",
+  "extended": {
+    "revision": "disabled",
+    "install.enabled": "false",
+    "step.enabled": "false",
+    "gps.enabled": "false",
+    "kernel.enabled": "false",
+    "display.enabled": "false",
+    "cpu.enabled": "false",
+    "memory.enabled": "false"
+  },
+  "identity": {},
+  "build": {}
+}
