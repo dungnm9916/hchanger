@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
         try { captureSensors(); } catch (Throwable t) { line("SENSOR ERROR: " + t); }
         try { captureCameras(); } catch (Throwable t) { line("CAMERA ERROR: " + t); }
         try { probeThermal(); } catch (Throwable t) { line("THERMAL ERROR: " + t); }
+        try { probeBattery(); } catch (Throwable t) { line("BATTERY ERROR: " + t); }
         try {
             File out = new File(getExternalFilesDir(null), "s9-capture.txt");
             FileOutputStream fos = new FileOutputStream(out);
@@ -153,6 +154,28 @@ public final class MainActivity extends Activity {
             line("  thermal_zone" + i + ": type=" + type + " temp=" + temp);
         }
         if (found == 0) line("  no thermal_zone readable by this app");
+    }
+
+    private void probeBattery() {
+        line("=== BATTERY sysfs probe (/sys/class/power_supply/battery) ===");
+        line("(fis = FileInputStream, raf = RandomAccessFile; null = unreadable for this app.)");
+        for (String leaf : new String[] {"cycle_count", "temp", "voltage_now", "charge_full_design"}) {
+            String path = "/sys/class/power_supply/battery/" + leaf;
+            line("  " + leaf + ": fis=" + readFile(path) + " raf=" + readRandom(path));
+        }
+    }
+
+    private static String readRandom(String path) {
+        try {
+            byte[] buf = new byte[256];
+            java.io.RandomAccessFile in = new java.io.RandomAccessFile(path, "r");
+            int n = in.read(buf);
+            in.close();
+            if (n <= 0) return "";
+            return new String(buf, 0, n, StandardCharsets.UTF_8).trim();
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static String readFile(String path) {
