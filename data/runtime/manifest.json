@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "hchanger-runtime-1",
+  "status": "offline-built-not-device-accepted",
+  "sdk_dex_validation": "passed",
+  "api": "32",
+  "flattened_art_required": true,
+  "files": [
+    {
+      "target": "apex/com.android.art/javalib/core-oj.jar",
+      "file": "core-oj.jar",
+      "before_sha256": "5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9",
+      "after_sha256": "098e9c660da1ac37cbab7fc72f5eda324e109061aafff662ada68aa0956a7b1d",
+      "methods": [
+        "Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V",
+        "Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V",
+        "Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I"
+      ],
+      "hidden_api_members_preserved": 45481
+    },
+    {
+      "target": "framework/framework.jar",
+      "file": "framework.jar",
+      "before_sha256": "df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e",
+      "after_sha256": "7fc8790cc37945df8f86973319c1f930524030047eabecdcf1d2156978809613",
+      "methods": [
+        "Landroid/telephony/TelephonyManager;->getNetworkOperator()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getNetworkOperator(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getNetworkOperatorForPhone(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getNetworkOperatorName()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getNetworkOperatorName(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperator()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperator(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorName()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorName(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorNameForPhone(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorNumeric()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorNumeric(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimOperatorNumericForPhone(I)Ljava/lang/String;"
+      ],
+      "hidden_api_members_preserved": 87155
+    }
+  ],
+  "source_sha256": {
+    "runtime/java/android/util/HChangerTelephony.java": "d27b315c08591937aff887922708628d1beafb5344d88a6f73608db8335a9d6e",
+    "runtime/java/sun/nio/fs/HChangerNio.java": "b2748832c9cbbbfa5ba22e9e8c2b0f94ea613853ab7375625ee28945d3c67ecc",
+    "runtime/stubs/sun/nio/fs/UnixFileSystem.java": "9a1f36aa3e88d1e038122a2606ac61c9e6cb06d575d4bada729e478d4668de11",
+    "runtime/stubs/sun/nio/fs/UnixPath.java": "5ee792ea20df0081c4b3dad1d95291798ce8a548ad0ba89deba482dc155865b8",
+    "runtime/tests/android/os/Process.java": "17bffe20e77e26a465640ddb7b0d30841e181fb6df6d392f45f1be157f061fd5",
+    "runtime/tests/vn/local/runtimeqa/RuntimeHelpersTest.java": "0d7301103beac648170278baf31fd830846658a841ab965604ad72a6eaed636c"
+  }
+}
