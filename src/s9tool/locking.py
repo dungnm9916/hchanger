@@ -2,7 +2,23 @@ from __future__ import annotations
 import os
 import tempfile
 import hashlib
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def keep_awake():
+    """Keep the executing Windows worker awake without changing power settings."""
+    previous=None
+    if os.name=='nt':
+        import ctypes
+        previous=ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)
+        if not previous:raise RuntimeError('Windows không giữ được máy tính thức; chưa bắt đầu tác vụ')
+    try:
+        yield
+    finally:
+        if previous is not None:
+            ctypes.windll.kernel32.SetThreadExecutionState(previous)
 
 
 class DeviceLease:
@@ -33,6 +49,16 @@ class DeviceLease:
         except OSError:
             self.stream.close(); self.stream = None
             raise RuntimeError('Thiết bị đang được tiến trình khác sử dụng')
+
+    def held(self):
+        if not self.path.exists():
+            return False
+        try:
+            self.acquire()
+        except RuntimeError:
+            return True
+        self.release()
+        return False
 
     def release(self):
         if self.stream:

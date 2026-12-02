@@ -7,8 +7,9 @@ from .adb import DeviceError, identifier
 
 class Mirrors:
     """Own only the scrcpy processes launched by this HChanger instance."""
-    def __init__(self, executable, adb, logs):
+    def __init__(self, executable, adb, logs,*,settings_root=None):
         self.exe=Path(executable).resolve(); self.adb=adb; self.logs=Path(logs)
+        self.settings_root=settings_root
         self.sessions={}
 
     def running(self, serial):
@@ -19,8 +20,13 @@ class Mirrors:
         identifier(serial)
         if self.running(serial): return self.sessions[serial]['log']
         self.stop(serial)
+        from .mirror_options import load,DEFAULT
+        arguments=load(self.settings_root) if self.settings_root is not None else DEFAULT
         info=self.adb.inspect(serial)
         if info['twrp'] or info['api'] != '32': raise DeviceError('Mirror cần S9 đang chạy Android API 32')
+        # scrcpy is a separate process and cannot resolve Adb's logical aliases.
+        transport=info.get('transport_serial') or self.adb.transport(serial)
+        identifier(transport)
         if not self.exe.is_file() or not (self.exe.parent/'scrcpy-server').is_file():
             raise FileNotFoundError('Thiếu bộ scrcpy; kiểm tra data/scrcpy')
         self.logs.mkdir(parents=True,exist_ok=True)
@@ -28,7 +34,7 @@ class Mirrors:
         stream=log.open('wb'); env=os.environ.copy(); env['ADB']=self.adb.exe
         env['SCRCPY_SERVER_PATH']=str(self.exe.parent/'scrcpy-server')
         try:
-            process=subprocess.Popen([str(self.exe),'--serial',serial,'--no-audio','--max-size=1280',
+            process=subprocess.Popen([str(self.exe),'--serial',transport,'--no-audio',*arguments,
                 '--window-title=HChanger — '+serial],cwd=self.exe.parent,env=env,
                 stdout=stream,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         except Exception:

@@ -2,6 +2,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tarfile
 import uuid
 import time
@@ -102,7 +103,7 @@ def validate_app_tar(path, roots, hashes):
         raise ValueError('Nội dung tar không khớp inventory SHA-256 trên máy')
 
 
-def validate_twrp_tar(path, partition):
+def validate_twrp_tar(path, partition, *, stats=None):
     """TWRP data archives use partition-relative /names and concatenated tar streams.
 
     This is inspected only; extraction is exclusively handled by TWRP with a
@@ -126,6 +127,13 @@ def validate_twrp_tar(path, partition):
                     raise ValueError('TWRP symlink ngoài roots hỗ trợ')
                 links.append(name)
             if m.islnk(): hardlinks.append(m.linkname.lstrip('/'))
+            if m.size<0:raise ValueError('TWRP archive có kích thước âm')
+            if stats is not None:
+                stats['members']=stats.get('members',0)+1
+                stats['logical_bytes']=stats.get('logical_bytes',0)+(m.size if m.isfile() else 0)
+                # Conservative space estimate, not a filesystem allocation proof.
+                stats['estimated_allocated_bytes']=stats.get('estimated_allocated_bytes',0)+4096+(
+                    ((m.size+4095)//4096)*4096 if m.isfile() else 0)
             count += 1
     if not count: raise ValueError('TWRP archive trống')
     if any(n.startswith(link+'/') for n in names for link in links):
@@ -143,6 +151,7 @@ class Store:
     def __init__(self, root):
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self.list_errors=[]
 
     def begin(self, serial, kind, device):
         run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:10]
@@ -157,7 +166,8 @@ class Store:
     def finish(self, folder, record):
         record["files"] = [{"path": p.relative_to(folder).as_posix(), "bytes": p.stat().st_size,
                             "sha256": sha256(p)} for p in sorted(Path(folder).rglob("*"))
-                           if p.is_file() and p not in (Path(folder)/"manifest.json", Path(folder)/"manifest.json.new")]
+                           if p.is_file() and p not in (Path(folder)/"manifest.json", Path(folder)/"manifest.json.new")
+                           and not (record.get("kind")=="session" and p==Path(folder)/"note")]
         if not record["files"]:
             raise ValueError("Backup không có dữ liệu")
         record['status']='incomplete'
@@ -173,7 +183,7 @@ class Store:
     def load(self, folder, serial=None, kind=None):
         folder = Path(folder).resolve()
         m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-        if m.get("schema") != 1 or m.get("kind") not in ('apps', 'profile', 'partitions') or m.get("status") != "complete" or not m.get("files"):
+        if not isinstance(m,dict) or type(m.get('schema')) is not int or m.get("schema") != 1 or m.get("kind") not in ('apps', 'profile', 'partitions', 'session') or m.get("status") != "complete" or not m.get("files"):
             raise ValueError("Backup chưa hoàn tất hoặc schema không hỗ trợ")
         if serial and m.get("serial") != serial:
             raise ValueError("Chỉ restore về đúng máy nguồn")
@@ -183,9 +193,21 @@ class Store:
         return m
 
     @staticmethod
+    def _file_entries(m,*,allow_empty=False):
+        entries=m.get('files')
+        if not isinstance(entries,list) or len(entries)>1000000 or not entries and not allow_empty:
+            raise ValueError('Danh mục file manifest không hợp lệ')
+        for entry in entries:
+            if (not isinstance(entry,dict) or not isinstance(entry.get('path'),str) or not entry['path']
+                    or type(entry.get('bytes')) is not int or entry['bytes']<0
+                    or not isinstance(entry.get('sha256'),str) or not re.fullmatch('[0-9a-f]{64}',entry['sha256'])):
+                raise ValueError('Mục file manifest thiếu path/bytes/SHA-256 hợp lệ')
+        return entries
+
+    @staticmethod
     def _verify_files(folder,m):
         seen = set()
-        for entry in m["files"]:
+        for entry in Store._file_entries(m):
             p = safe_path(folder, entry["path"])
             if p in seen or not p.is_file() or p.stat().st_size != entry["bytes"] or sha256(p) != entry["sha256"]:
                 raise ValueError("Backup lỗi toàn vẹn: " + entry["path"])
@@ -193,17 +215,37 @@ class Store:
 
     def restored(self, folder):
         m = self.load(folder)
+        if not isinstance(m.get('restores'),list):raise ValueError('Lịch sử Restore trong manifest không hợp lệ')
         stamp = datetime.now(timezone.utc).isoformat()
         m["restores"].append(stamp)
         m["last_restore"] = stamp
         write_json(Path(folder) / "manifest.json", m)
 
+    def mark_internal(self,folder,role):
+        path=Path(folder)/'manifest.json'
+        if not path.is_file():return
+        record=json.loads(path.read_text(encoding='utf-8'));record.update(internal=True,role=role);write_json(path,record)
+
     def list(self):
-        rows = []
+        rows = [];self.list_errors=[]
         for p in sorted(self.root.glob("*/*/manifest.json"), reverse=True):
             try:
                 m = json.loads(p.read_text(encoding="utf-8"))
-                rows.append({**m, "folder": str(p.parent)})
+                if (not isinstance(m,dict) or m.get('schema')!=1
+                        or m.get('kind') not in ('apps','profile','partitions','session')
+                        or not all(isinstance(m.get(k),str) and m[k] for k in ('serial','created','status'))
+                        or not isinstance(m.get('restores',[]),list)
+                        or type(m.get('restore_base_count',0)) is not int
+                        or not isinstance(m.get('source_note',{}),dict)
+                        or 'name' in m and not isinstance(m['name'],str)
+                        or 'backup_mode' in m and not isinstance(m['backup_mode'],str)
+                        or 'last_restore' in m and m['last_restore'] is not None and not isinstance(m['last_restore'],str)
+                        or m.get('kind')=='partitions' and not isinstance(m.get('partitions',{}),dict)):
+                    raise ValueError('Metadata danh sách backup không hợp lệ')
+                if any(not isinstance(value,str) for value in m.get('source_note',{}).values()):
+                    raise ValueError('Metadata note trong manifest không hợp lệ')
+                self._file_entries(m,allow_empty=True)
+                if p.parent.parent.name!="old" and not m.get("internal",False) and not p.parent.with_name(p.parent.name+".change-state.json").exists():rows.append({**m, "folder": str(p.parent)})
             except (ValueError, OSError):
-                continue
+                self.list_errors.append(str(p));continue
         return rows

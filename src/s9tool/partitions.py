@@ -6,13 +6,31 @@ from pathlib import Path
 from .adb import DeviceError, quote
 from .storage import sha256, validate_tar, validate_twrp_tar, write_json
 from .rom import Rom
+from .twrp_result import EXTERNAL_STORAGE_WARNINGS, completed, verify_result
 
 FLAGS = {"boot": "B", "system": "S", "data": "D", "recovery": "R"}
 RAW = {"system": "SYSTEM", "vendor": "VENDOR", "efs": "EFS"}
 
-def completed(before, after, result, operation):
-    pattern = re.compile(operation + r' Complete|\[' + operation + r' COMPLETED IN [^\]\r\n]+\]', re.I)
-    return len(pattern.findall(after)) > len(pattern.findall(before)) or bool(pattern.search(result))
+
+def internal_twrp_backup(adb, serial, path, name):
+    resolved = adb.shell(serial, 'readlink -f ' + quote(path)).strip()
+    suffix = r'/TWRP/BACKUPS/[A-Za-z0-9_.-]+/' + re.escape(name)
+    if re.fullmatch(r'/data/media(?:/[0-9]+)?' + suffix, resolved):
+        return True
+    if not re.fullmatch('/sdcard' + suffix, resolved):
+        return False
+
+    # S9 TWRP can bind /data/media/0 to /sdcard without a symlink.
+    lines = adb.shell(serial, 'cat /proc/self/mountinfo').splitlines()
+    mounts = [fields[2:5] for fields in map(str.split, lines) if len(fields) >= 5]
+    data = [(device, root) for device, root, target in mounts if target == '/data']
+    sdcard = [(device, root) for device, root, target in mounts if target == '/sdcard']
+    nested = any(target.startswith('/sdcard/') and
+                 (resolved == target or resolved.startswith(target + '/'))
+                 for _, _, target in mounts)
+    return (len(data) == len(sdcard) == 1 and data[0][1] == '/' and
+            data[0][0] == sdcard[0][0] and bool(re.fullmatch(r'/media(?:/[0-9]+)?', sdcard[0][1])) and
+            not nested)
 
 
 class Partitions:
@@ -20,13 +38,19 @@ class Partitions:
         self.adb, self.store = adb, store
 
     def physical_serial(self, serial):
+        # The job keeps its Android logical serial across a verified USB
+        # handover. Recovery can expose a different transport and boot serial.
+        transport=self.adb.transport(serial)
+        context=self.adb.transitions.get(serial,{})
+        expected=context.get('identities',{}).get(transport,transport)
         value=self.adb.prop(serial,'ro.boot.serialno') or self.adb.prop(serial,'ro.serialno')
-        if value!=serial:raise DeviceError('Serial trong recovery không khớp USB; dừng tác vụ phân vùng')
+        if value!=expected:raise DeviceError('Serial trong recovery không khớp USB đã xác minh; dừng tác vụ phân vùng')
         return value
 
     @staticmethod
     def validate_contents(folder, record):
         folder=Path(folder)
+        summary={}
         if not record.get('partitions'):raise ValueError('Backup không có phân vùng')
         for name,entry in record['partitions'].items():
             if name not in (*FLAGS,*RAW) or type(entry.get('bytes')) is not int or entry['bytes']<=0:
@@ -46,8 +70,11 @@ class Partitions:
                     with images[0].open('rb') as stream:
                         if stream.read(8)!=b'ANDROID!':raise ValueError('Image Boot/Recovery không có Android boot header')
                 else:
-                    for image in images:validate_twrp_tar(image,name)
+                    stats={}
+                    for image in images:validate_twrp_tar(image,name,stats=stats)
+                    summary[name]=stats
             else:raise ValueError('Phương thức backup chưa hỗ trợ')
+        return summary
 
     def discover(self, serial):
         self.adb.recovery(serial)
@@ -79,7 +106,7 @@ class Partitions:
         layout = self.discover(serial)
         if set(selected) - set(layout):
             raise DeviceError("TWRP không phát hiện đủ phân vùng đã chọn")
-        Rom(self.adb, self.store).mount(serial)
+        Rom(self.adb, self.store).mount(serial,allow_shared_restore=True)
         folder, record = self.store.begin(serial, "partitions", self.adb.inspect(serial))
         try:
             record["partitions"] = {n: layout[n] for n in selected}
@@ -113,13 +140,19 @@ class Partitions:
                 before = self.adb.shell(serial, "cat /tmp/recovery.log", check=False)
                 # Compression requested; digest generation stays enabled (no M flag).
                 self.adb.log("TWRP backup: " + flags)
+                self.adb.recovery_idle(serial)
                 result = self.adb.shell(serial, "twrp backup " + flags + "O " + name, timeout=7200)
                 after = self.adb.shell(serial, "cat /tmp/recovery.log")
-                if not completed(before, after, result, 'BACKUP'):
-                    raise DeviceError("Không có marker TWRP Backup Complete mới")
+                record['twrp_result']=verify_result(before,after,result,'BACKUP',data_backup=set(selected)=={'data'})
                 paths = self.adb.shell(serial, "find /sdcard/TWRP/BACKUPS -type d -name " + quote(name)).splitlines()
                 if len(paths) != 1 or not paths[0].startswith('/sdcard/TWRP/BACKUPS/'):
                     raise DeviceError("Không xác định thư mục TWRP backup")
+                warnings = record['twrp_result']['ignored_warnings']
+                if not set(warnings).isdisjoint(EXTERNAL_STORAGE_WARNINGS.values()):
+                    if not internal_twrp_backup(self.adb, serial, paths[0], name):
+                        raise DeviceError('TWRP báo lỗi gắn bộ nhớ ngoài và chưa xác minh bản sao nằm trên bộ nhớ trong')
+                if warnings:
+                    self.adb.log('TWRP Data có marker hoàn tất. Đang kiểm tra tệp sao lưu. Cảnh báo đã ghi: ' + ', '.join(warnings))
                 self.adb.pull(serial, paths[0], folder / "twrp")
                 record["twrp_name"] = name
                 # Verify readable unencrypted tar streams (split tar spans joined).
@@ -150,6 +183,7 @@ class Partitions:
             self.adb.pull(serial, "/tmp/recovery.log", folder / "recovery.log")
             write_json(folder/'partitions.json', record['partitions'])
             self.validate_contents(folder,record)
+            if 'twrp_result' in record:record['twrp_result']['archive_validation']='passed'
             self.store.finish(folder, record)
             if boot:
                 self.adb.android(serial)
@@ -159,14 +193,23 @@ class Partitions:
             write_json(folder/"manifest.json",record)
             raise
 
-    def restore(self, serial, folder):
+    def preflight_restore(self,serial,folder,*,fresh_data=False):
         folder = Path(folder)
-        record = self.store.load(folder, serial, "partitions")
         import json
+        state=folder.with_name(folder.name+'.restore-state.json')
+        if state.exists():
+            previous=json.loads(state.read_text(encoding='utf-8'))
+            safe_staging=(previous.get('stage')=='staging' and previous.get('serial')==serial and previous.get('completed')==[])
+            if previous.get('stage')!='complete' and not safe_staging:
+                raise DeviceError('Restore phân vùng trước chưa kết thúc; không tự ghi lại. Kiểm tra journal hoặc chỉ xác minh khi đã ghi xong: '+str(state))
+        record = self.store.load(folder, serial, "partitions")
         if json.loads((folder/'partitions.json').read_text(encoding='utf-8')) != record['partitions']:
             raise ValueError('Bố cục phân vùng không khớp metadata')
-        self.validate_contents(folder,record)  # Validate every archive before any reboot/write.
+        contents=self.validate_contents(folder,record)  # Validate every archive before any reboot/write.
+        if fresh_data and (set(record['partitions'])!={'data'} or record['partitions']['data']['method']!='twrp'):
+            raise ValueError('Kiểm trước Format chỉ dành cho TWRP Data')
         layout = self.discover(serial)
+        self.adb.recovery_idle(serial)
         physical=self.physical_serial(serial)
         if record.get('physical_serial',record['device'].get('serial'))!=physical:
             raise DeviceError('Backup phân vùng không thuộc máy vật lý này')
@@ -176,14 +219,27 @@ class Partitions:
         if 'data' in record['partitions'] and 'system' not in record['partitions']:
             if record.get('source_api') != '32':
                 raise DeviceError('Data backup thiếu phiên bản Android nguồn đã xác minh')
-            Rom(self.adb, self.store).mount(serial)
+            Rom(self.adb, self.store).mount(serial,allow_shared_restore=True)
         self.adb.require_data(serial)
         stage_need=sum(p.stat().st_size for p in (folder/'twrp').glob('*') if p.is_file())
         stage_need+=max((old['bytes']+(folder/(n+'.img.gz')).stat().st_size for n,old in record['partitions'].items() if old['method']=='raw-gzip-in-twrp'),default=0)
+        if fresh_data:
+            # This is an upper-capacity check, not a promise about free space
+            # after mkfs. The exact free-space check still runs after Format.
+            data_need=contents.get('data',{}).get('estimated_allocated_bytes',0)
+            if stage_need+data_need+128*1024**2>layout['data']['bytes']:
+                raise DeviceError('Phân vùng đích không đủ dung lượng ước tính cho staging, dữ liệu Full Data và dự phòng; chưa Format Data')
+            self.adb.log('Full Data preflight: đã kiểm máy vật lý, archive, bố cục và dung lượng ước tính trước Format')
+            return record,layout,stage_need
         fields=self.adb.shell(serial,'df -Pk /sdcard').splitlines()[-1].split()
         if len(fields)<6 or not fields[3].isdigit() or int(fields[3])*1024 < stage_need+128*1024**2:
             raise DeviceError('Máy không đủ dung lượng staging + 128 MB; chưa ghi phân vùng')
+        return record,layout,stage_need
+
+    def restore(self, serial, folder, *, boot=True, track=True):
+        folder=Path(folder)
         state = folder.with_name(folder.name + ".restore-state.json")
+        record,layout,_=self.preflight_restore(serial,folder)
         checkpoint={'serial':serial,'partitions':list(record['partitions']),'completed':[]}
         write_json(state, {**checkpoint,'stage':'staging'})
         flags = ''.join(FLAGS[n] for n in record["partitions"] if record['partitions'][n]['method'] == 'twrp')
@@ -198,12 +254,13 @@ class Partitions:
             before = self.adb.shell(serial, "cat /tmp/recovery.log")
             self.adb.shell(serial, 'twrp set tw_skip_digest_check 0')
             self.adb.shell(serial, 'twrp set tw_force_digest_check 1')
+            self.adb.recovery_idle(serial)
             write_json(state,{**checkpoint,'stage':'writing','current':flags})
             self.adb.log('Khôi phục phân vùng TWRP: '+flags)
             result = self.adb.shell(serial, "twrp restore " + quote(remote) + " " + flags, timeout=7200)
             after = self.adb.shell(serial, "cat /tmp/recovery.log")
-            if not completed(before, after, result, 'RESTORE'):
-                raise DeviceError("TWRP restore chưa có marker thành công mới")
+            checkpoint['twrp_result']=verify_result(before,after,result,'RESTORE')
+            checkpoint['twrp_result']['archive_validation']='passed-before-write'
             for name in ('boot', 'recovery'):
                 image = folder/'twrp'/(name+'.emmc.win')
                 if name in record['partitions'] and image.exists() and image.stat().st_size == layout[name]['bytes']:
@@ -217,6 +274,7 @@ class Partitions:
                 self.adb.push(serial, folder / (name + ".img.gz"), remote)
                 if self.adb.shell(serial, "sha256sum " + quote(remote)).split()[0] != sha256(folder / (name + ".img.gz")):
                     raise DeviceError("Raw staging sai hash")
+                self.adb.recovery_idle(serial)
                 self.adb.shell(serial, "twrp unmount " + name, check=False)
                 if name == 'system':
                     self.adb.shell(serial, 'umount /system_root', check=False)
@@ -237,8 +295,8 @@ class Partitions:
                 write_json(state,{**checkpoint,'stage':'partition-written'})
                 self.adb.shell(serial,'rm -f '+quote(plain)+' '+quote(remote))
         write_json(state, {**checkpoint,'stage':'written'})
-        self.adb.android(serial)
-        self.store.restored(folder)
+        if boot:self.adb.android(serial)
+        if track:self.store.restored(folder)
         write_json(state, {**checkpoint,'stage':'complete'})
 
     def verify_restore(self, serial, folder):

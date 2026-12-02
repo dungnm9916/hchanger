@@ -58,13 +58,20 @@ class JobQueue:
             if old.exists():write_json(old,{'schema':1,'active':None,'pending':[],'results':[],'moved_to':str(target)})
 
     def add(self, job):
-        with self.lock:
-            self.jobs.append(job)
-            try:self._save()
-            except Exception:self.jobs.pop();raise
+        self.add_many([job])
 
-    def run(self, execute, report):
-        self.cancel.clear()
+    def add_many(self,jobs):
+        staged=list(jobs)
+        if not staged:return
+        with self.lock:
+            self.jobs.extend(staged)
+            try:self._save()
+            except Exception:
+                for _ in staged:self.jobs.pop()
+                raise
+
+    def run(self, execute, report, *, reset_cancel=True):
+        if reset_cancel:self.cancel.clear()
         while not self.cancel.is_set():
             with self.lock:
                 if not self.jobs:
@@ -76,20 +83,56 @@ class JobQueue:
             try:
                 value = execute(job)
                 result = {"id":job.id,"serial": job.serial, "action": job.action, "status": "complete", "result": str(value)}
+                if isinstance(value,dict) and value.get('verification'):
+                    result['verification']=value['verification']
+                if isinstance(value,dict) and value.get('transport_serial'):
+                    result['transport_serial']=value['transport_serial']
+                if isinstance(value,dict) and value.get('warnings'):result['warnings']=value['warnings']
+                if isinstance(value,dict) and value.get('property_verification'):
+                    result['property_verification']=value['property_verification']
+                if isinstance(value,dict) and value.get('acceptance'):result['acceptance']=value['acceptance']
+                if isinstance(value,dict):
+                    milestones={key:value[key] for key in ('data_restored','profile_restored','profile_written','android_ready','api_verification') if key in value}
+                    if milestones:result['completion']=milestones
             except Exception as exc:
                 result = {"id":job.id,"serial": job.serial, "action": job.action, "status": "failed", "error": str(exc)}
                 if isinstance(exc, (InfrastructureError, FileNotFoundError, OSError)):
                     self.cancel.set()
                     report('Lỗi hạ tầng PC/ADB; dừng các tác vụ chưa bắt đầu.')
+            owner=getattr(execute,'__self__',None)
+            get_log=getattr(owner,'get_job_log',None)
+            if callable(get_log):
+                logfile=get_log(job.id)
+                if isinstance(logfile,(str,Path)) and Path(logfile).is_absolute():result['log']=str(logfile)
             with self.lock:
                 self.results.append(result)
                 self.active=None
                 try:self._save()
                 except OSError as exc:
+                    result['execution_status']=result['status']
+                    result['checkpoint_error']=str(exc)
                     result['status']='failed'
-                    result['error']='Tác vụ đã kết thúc nhưng không lưu được checkpoint. Kiểm tra máy, không chạy lại phần ghi: '+str(exc)
+                    if result.get('error'):
+                        result['execution_error']=result['error']
+                    else:
+                        result['error']='Tác vụ đã kết thúc nhưng không lưu được checkpoint. Kiểm tra máy, không chạy lại phần ghi: '+str(exc)
                     self.cancel.set()
-            report(str(result))
+            if result['status']=='complete':
+                from .presentation import task_completion_text, change_operation_warnings
+                warnings=result.get('warnings',[])
+                if result['action'] in ('change','backup-change'):
+                    warnings=change_operation_warnings(warnings)
+                report(result['serial']+': '+task_completion_text(result['action'],warnings,result.get('verification'),
+                                                                  acceptance=result.get('acceptance')))
+                if warnings:
+                    from .presentation import completion_warning_text
+                    report(result['serial']+': '+completion_warning_text(warnings))
+            else:
+                from .presentation import describe_error
+                problem=describe_error(result['error'])
+                report(result['serial']+': '+problem.title+' · '+problem.body)
+                if result.get('checkpoint_error'):report('Không lưu được checkpoint của '+result['serial']+'; kết quả thực thi được giữ riêng. Không tự chạy lại phần ghi.')
+            if result.get('log'):report('Nhật ký tác vụ '+result['serial']+': '+result['log'])
         if self.cancel.is_set():
             with self.lock:
                 self.jobs.clear()

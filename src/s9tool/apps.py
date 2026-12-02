@@ -153,6 +153,8 @@ class Apps:
         device = self.adb.inspect(serial)
         if device["twrp"] or device["api"] != "32":
             raise DeviceError("Bắt đầu backup app từ Android API 32")
+        from .runtime_patch import integrated_snapshot_installed
+        shared_snapshot = integrated_snapshot_installed(self.adb, serial)
         folder, record = self.store.begin(serial, "apps", device)
         try:
             record["apps"] = []
@@ -181,7 +183,8 @@ class Apps:
                 meta['status']='data-verified'
                 write_json(folder/'manifest.json',record)
             # Preserve active identity separately from app tar, for Backup & Change.
-            profile_snapshot = self.rom.backup(serial)
+            profile_snapshot = self.rom.backup(serial, shared_snapshot=shared_snapshot)
+            self.store.mark_internal(profile_snapshot,'app-profile-component')
             shutil.copytree(profile_snapshot, folder/'profile')
             record["profile_backup"] = 'profile'
             write_json(folder / "apps.json", record["apps"])
@@ -239,6 +242,8 @@ class Apps:
                     raise ValueError("SELinux target ngoài app")
         # Keep safety backup before replacing anything; failure stops restore.
         safety = self.backup(serial, [m["package"] for m in record["apps"]], boot=False)
+        self.store.mark_internal(safety,'app-restore-safety')
+        safety_profile = self.store.load(safety/'profile',serial,'profile')
         from .app_restore import restore_plan,prepare_archive
         plans={}
         # Validate all target labels/library mappings before replacing any package.
@@ -256,7 +261,7 @@ class Apps:
         checkpoint={'serial':serial,'safety_backup':str(safety),'targets':targets}
         write_json(state, {**checkpoint,'stage':'staged'})
         self.adb.require_data(serial)
-        self.rom.mount(serial)
+        self.rom.mount(serial,shared_snapshot=safety_profile.get('shared_snapshot') is True)
         for meta in record["apps"]:
             package = meta["package"]
             self.adb.log('Khôi phục dữ liệu app: '+package)
@@ -291,8 +296,9 @@ class Apps:
         safety=Path(state['safety_backup']);record=self.store.load(safety,serial,'apps')
         if record.get('profile_backup') != 'profile' or json.loads((safety/'apps.json').read_text(encoding='utf-8')) != record['apps']:
             raise ValueError('Safety backup metadata không hợp lệ')
-        self.store.load(safety/'profile',serial,'profile')
-        self.adb.recovery(serial);self.adb.require_data(serial);self.rom.mount(serial)
+        safety_profile = self.store.load(safety/'profile',serial,'profile')
+        self.adb.recovery(serial);self.adb.require_data(serial)
+        self.rom.mount(serial,shared_snapshot=safety_profile.get('shared_snapshot') is True)
         packages_xml=self.adb.shell(serial,'cat /data/system/packages.xml')
         if '<!DOCTYPE' in packages_xml: raise ValueError('Package XML không hợp lệ')
         tree=ET.fromstring(packages_xml)

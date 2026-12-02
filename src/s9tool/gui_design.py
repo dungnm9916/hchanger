@@ -9,16 +9,17 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, Q
 from . import __version__
 from .profile import validate
 from .catalog import import_catalog
+from .presentation import model_label
 
 STYLE = """
 QWidget {font-family:"Segoe UI"; font-size:13px; color:#ededed;}
 QMainWindow, QWidget#canvas {background:#171918;}
 QDialog, QMessageBox {background:#1c1d22;}
-QListWidget {background:#202126; color:#ededed; border:1px solid #3a3b42; border-radius:8px; selection-background-color:#443050;}
+QListWidget {background:#202126; color:#ededed; border:1px solid #3a3b42; border-radius:8px; selection-background-color:#164e48;}
 QWidget#canvas {border:1px solid #33343a; border-radius:12px;}
 QFrame#header {background:transparent; border:0;}
 QLabel#brand {color:#f3f3f3; font-size:17px; font-weight:600;}
-QLabel#brandH {color:#ba5de3; font-size:22px; font-weight:700;}
+QLabel#brandH {color:#0f766e; font-size:22px; font-weight:700;}
 QLabel#badge, QLabel#muted {color:#8b93a7; font-size:12px;}
 QLabel#section {color:#a9b4c4; font-size:13px; font-weight:600;}
 QLabel#empty {color:#747885; padding:18px 8px;}
@@ -28,27 +29,27 @@ QPushButton {background:#232428; color:#ededed; border:1px solid #3a3b42; border
 QPushButton:hover {background:#33343a;}
 QPushButton:pressed {background:#292a31;}
 QPushButton:disabled {background:#2c2d33; color:#777b86; border-color:#2c2d33;}
-QPushButton#primary, QPushButton#navy, QPushButton[role="primary"] {background:#ba5de3; color:white; border:0; font-weight:600;}
-QPushButton#primary:hover, QPushButton#navy:hover {background:#c778e8;}
-QPushButton#primary:pressed {background:#a244cf;}
+QPushButton#primary, QPushButton#navy, QPushButton[role="primary"] {background:#0f766e; color:white; border:0; font-weight:600;}
+QPushButton#primary:hover, QPushButton#navy:hover {background:#0e8278;}
+QPushButton#primary:pressed {background:#115e59;}
 QPushButton#quiet {background:#232428; color:#b9bcc6;}
 QPushButton#windowControl {background:transparent; border:0; color:#b9bcc6; padding:2px; min-width:30px; max-width:30px;}
 QPushButton#windowControl:hover {background:#33343a;}
 QPushButton#closeControl {background:transparent; border:0; padding:2px; min-width:30px; max-width:30px;}
 QPushButton#closeControl:hover {background:#e81123;}
-QLineEdit, QComboBox {background:#262731; color:#ededed; border:1px solid #3a3b42; border-radius:8px; padding:7px 10px; selection-background-color:#ba5de3;}
-QPlainTextEdit {background:#202126; color:#ededed; border:1px solid #3a3b42; border-radius:8px; padding:8px; selection-background-color:#ba5de3;}
-QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {border-color:#ba5de3;}
+QLineEdit, QComboBox {background:#262731; color:#ededed; border:1px solid #3a3b42; border-radius:8px; padding:7px 10px; selection-background-color:#0f766e;}
+QPlainTextEdit {background:#202126; color:#ededed; border:1px solid #3a3b42; border-radius:8px; padding:8px; selection-background-color:#0f766e;}
+QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {border-color:#0f766e;}
 QComboBox::drop-down {border:0; width:22px;}
-QComboBox QAbstractItemView {background:#232428; color:#ededed; selection-background-color:#ba5de3;}
+QComboBox QAbstractItemView {background:#232428; color:#ededed; selection-background-color:#0f766e;}
 QTabWidget::pane {background:#1c1d22; border:0;}
 QTabBar::tab {background:transparent; color:#8b8e99; border:0; padding:9px 19px 11px; margin-right:4px; font-size:14px; font-weight:600;}
 QTabBar::tab:hover {color:#c4c6cf;}
-QTabBar::tab:selected {color:#f3f3f3; border-bottom:2px solid #ba5de3;}
-QTableWidget {background:#1e1f24; alternate-background-color:#232428; border:0; gridline-color:#2b2c32; selection-background-color:#443050; selection-color:#ededed;}
+QTabBar::tab:selected {color:#f3f3f3; border-bottom:2px solid #0f766e;}
+QTableWidget {background:#1e1f24; alternate-background-color:#232428; border:0; gridline-color:#2b2c32; selection-background-color:#164e48; selection-color:#ededed;}
 QHeaderView::section {background:#262731; color:#a9b4c4; border:0; padding:8px;}
 QProgressBar {background:#2c2d33; border:0; border-radius:3px; min-height:4px; max-height:4px;}
-QProgressBar::chunk {background:#ba5de3; border-radius:3px;}
+QProgressBar::chunk {background:#0f766e; border-radius:3px;}
 QScrollArea, QWidget#changeContent {background:#1c1d22; border:0;}
 QScrollBar:vertical {background:#1c1d22; width:10px;}
 QScrollBar::handle:vertical {background:#484953; border-radius:5px; min-height:25px;}
@@ -60,17 +61,17 @@ QScrollBar::add-page, QScrollBar::sub-page {background:transparent;}
 QSplitter::handle {background:transparent; width:12px;}
 QCheckBox {spacing:8px;}
 QCheckBox::indicator {width:17px; height:17px; border:1px solid #454650; border-radius:5px; background:#262731;}
-QCheckBox::indicator:checked {background:#ba5de3; border-color:#ba5de3;}
+QCheckBox::indicator:checked {background:#0f766e; border-color:#0f766e;}
 QFrame#deviceCard {background:#1e1f24; border:1px solid #2b2c32; border-radius:12px;}
-QFrame#deviceCard[selected="true"] {border-color:#ba5de3; background:#24202b;}
+QFrame#deviceCard[selected="true"] {border-color:#0f766e; background:#123c39;}
 QPushButton#cardAction {background:#2a2b31; border:0; border-radius:10px; padding:0;}
-QPushButton#cardAction:hover {background:#ba5de3;}
+QPushButton#cardAction:hover {background:#0f766e;}
 QMenuBar {background:transparent; color:#b9bcc6;}
 QMenuBar::item {padding:5px 12px;}
 QMenuBar::item:selected {background:#33343a;}
 QMenu {background:#232428; border:1px solid #33343a; padding:6px;}
 QMenu::item {padding:7px 20px;}
-QMenu::item:selected {background:#ba5de3; color:white;}
+QMenu::item:selected {background:#0f766e; color:white;}
 """
 
 class Header(QFrame):
@@ -103,7 +104,7 @@ def logo(size=52):
     # Original H mark, drawn as vector geometry at twice resolution.
     pix = QPixmap(size*2, size*2); pix.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pix); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen); painter.setBrush(QColor('#b6a6ef'))
+    painter.setPen(Qt.PenStyle.NoPen); painter.setBrush(QColor('#5eead4'))
     painter.drawRoundedRect(0, 0, size*2, size*2, 22, 22)
     painter.setBrush(QColor('#ffffff'))
     unit = size*2/100
@@ -157,13 +158,13 @@ QScrollArea#deviceScroll > QWidget > QWidget {background:#293545;}
 QFrame#deviceCard {background:#1e2531;border:0;border-radius:10px;}
 QFrame#deviceCard:hover {background:#263544;}
 QFrame#deviceCard[selected="true"] {border:1px solid #485974;}
-QPushButton {background:#b85c8e;color:#ffffff;border:0;border-radius:5px;padding:3px 8px;}
-QPushButton:hover {background:#ca729f;}
-QPushButton:pressed {background:#9f4878;}
+QPushButton {background:#0f766e;color:#ffffff;border:0;border-radius:5px;padding:3px 8px;}
+QPushButton:hover {background:#0e8278;}
+QPushButton:pressed {background:#115e59;}
 QPushButton:disabled {background:#303b48;color:#777;}
-QPushButton[role="deviceAction"] {background:#b85c8e;border-radius:20px;padding:0;}
-QPushButton[role="deviceAction"]:hover {background:#ca729f;}
-QPushButton[role="deviceAction"]:pressed {background:#9f4878;}
+QPushButton[role="deviceAction"] {background:#0f766e;border-radius:20px;padding:0;}
+QPushButton[role="deviceAction"]:hover {background:#0e8278;}
+QPushButton[role="deviceAction"]:pressed {background:#115e59;}
 QPushButton[role="deviceAction"]:disabled {background:#303b48;}
 QPushButton[role="windowControl"] {background:transparent;color:#ddd;}
 QPushButton[role="windowControl"]:hover {background:#34475b;}
@@ -181,7 +182,7 @@ QLabel#infoTitle {background:#1e2531;color:#afbdd0;font-size:12px;}
 QLabel#deviceStatus,QCheckBox#serialChoice {color:#c3d7e6;font-size:11px;font-weight:bold;}
 QCheckBox {spacing:7px;font-size:12px;}
 QCheckBox::indicator {width:13px;height:13px;background:#555;border:1px solid #707070;border-radius:3px;}
-QCheckBox::indicator:checked {background:#b85c8e;}
+QCheckBox::indicator:checked {background:#0f766e;}
 QCheckBox::indicator:disabled {background:#293545;border-color:#555;}
 QCheckBox#serialChoice::indicator {width:0;height:0;border:0;background:transparent;}
 QCheckBox:disabled {color:#777;}
@@ -197,12 +198,12 @@ QMenu::item:disabled {color:#777;}
 QDialog,QMessageBox {background:#1e2531;}
 QPlainTextEdit,QListWidget {background:#273242;color:#dce5ef;border:1px solid #405168;border-radius:5px;}
 QScrollBar:vertical {background:transparent;width:7px;}
-QScrollBar::handle:vertical {background:#c676a4;border-radius:3px;min-height:20px;}
+QScrollBar::handle:vertical {background:#2dd4bf;border-radius:3px;min-height:20px;}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
 QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {background:transparent;}
 QToolTip {background:#d8e7ee;color:#000;border:0;padding:5px;}
 QProgressBar {background:#333;border:0;max-height:3px;}
-QProgressBar::chunk {background:#b85c8e;}
+QProgressBar::chunk {background:#0f766e;}
 """
 
 def build_ui(w):
@@ -219,10 +220,19 @@ def build_ui(w):
     def hidden_control(key,text,handler):
         b=control(key,text,handler);b.hide();return b
     header=Header(canvas);header.setGeometry(0,0,1069,47)
-    mark=label('H');mark.setParent(header);mark.setStyleSheet('color:#b6a6ef;font-size:32px;font-weight:bold;');mark.setGeometry(14,6,33,36)
+    mark=label('H');mark.setParent(header);mark.setStyleSheet('color:#5eead4;font-size:32px;font-weight:bold;');mark.setGeometry(14,6,33,36)
     name=label('Changer');name.setParent(header);name.setStyleSheet('font-size:18px;');name.setGeometry(44,11,100,30)
     menus=QMenuBar(header);menus.setNativeMenuBar(False);menus.setGeometry(244,10,145,29)
-    options=menus.addMenu('Options');help_menu=menus.addMenu('Help')
+    options=menus.addMenu('Options');logs_menu=menus.addMenu('Logs');help_menu=menus.addMenu('Help')
+    from .app_preferences import quiet_change_enabled
+    w.quiet_change=options.addAction('Tắt âm và rung khi Change')
+    w.quiet_change.setCheckable(True);w.quiet_change.setChecked(quiet_change_enabled(w.root))
+    w.quiet_change.setToolTip('Mặc định bật: giữ Android im lặng trước/sau Change, chặn cả báo thức và media. '
+        'Bỏ chọn không tự bật tiếng lại. Rung từ bootloader/TWRP không thuộc cài đặt này.')
+    w.quiet_change.triggered.connect(w.save_quiet_preference)
+    options.addAction('Khôi phục âm và rung trước Change',lambda:w.enqueue('quiet-restore'))
+    options.addAction('Hoàn tất thiết lập sau boot',lambda:w.run_now('post-boot'))
+    options.addSeparator()
     minimize=button('—',w.showMinimized);minimize.setParent(header);minimize.setFixedSize(34,30);minimize.setProperty('role','windowControl')
     close=button('×',w.close);close.setParent(header);close.setStyleSheet('QPushButton:hover{background:#e81123;}');close.setFixedSize(34,30)
     close.setProperty('role','windowControl')
@@ -237,26 +247,28 @@ def build_ui(w):
     tab_background=QFrame(canvas);tab_background.setStyleSheet('background:#202938;border-top-left-radius:10px;border-top-right-radius:10px;')
     w.tabs=QTabWidget(canvas);w.tabs.setIconSize(QSize(22,25));w.tabs.tabBar().setFixedHeight(40)
     change=QWidget();change.setObjectName('changeContent');w.tabs.addTab(change,QIcon(str(w.root/'data/ui/tab-change.svg')),'Change')
-    w.all_catalog=[]
-    for file in sorted((w.root/'profiles').glob('*.json')):
-        try:w.all_catalog.append(validate(json.loads(file.read_text(encoding='utf-8'))))
-        except (OSError,ValueError):pass
-    if (w.root/'user-catalog.json').exists():
-        try:w.all_catalog.extend(import_catalog(w.root/'user-catalog.json'))
-        except (OSError,ValueError):pass
-    w.brand_combo=QComboBox(change);w.brand_combo.addItem('All')
+    from .catalog import load_builtin
+    from .catalog_store import models,regions
+    try:w.all_catalog=models(w.root)
+    except (OSError,ValueError):w.all_catalog=load_builtin(w.root)
+    w.brand_combo=QComboBox(change);w.brand_combo.addItem('Tất cả')
     w.brand_combo.addItems(sorted({p.get('build',{}).get('brand') or p.get('extended',{}).get('hardware.brand','') for p in w.all_catalog}-{''}))
     w.catalog=QComboBox(change);w.catalog.setEditable(True);w.catalog.setInsertPolicy(QComboBox.InsertPolicy.NoInsert);w.catalog.setMaxVisibleItems(14)
-    for p in w.all_catalog:w.catalog.addItem(p.get('build',{}).get('model') or p.get('extended',{}).get('hardware.model') or 'Current',p)
+    for p in w.all_catalog:w.catalog.addItem(model_label(p),p)
     completion=QCompleter(w.catalog.model(),w.catalog);completion.setFilterMode(Qt.MatchFlag.MatchContains);completion.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive);w.catalog.setCompleter(completion)
     w.regions=json.loads((w.root/'data/regions.json').read_text(encoding='utf-8'))['countries']
-    country=w.country_combo=QComboBox(change);country.addItem('Current',None)
+    try:w.regions=regions(w.root,w.regions)
+    except (OSError,ValueError,TypeError,KeyError):pass
+    country=w.country_combo=QComboBox(change);country.addItem('Giữ nguyên',None)
     for region in w.regions:country.addItem(region['name'],region)
-    country.setToolTip('Hồ sơ vị trí GPS; không đổi IP, ngôn ngữ hoặc múi giờ')
-    sim=w.sim_combo=QComboBox(change);sim.setEditable(True);sim.addItem('Current',None);sim.setToolTip('Tên nhà mạng / MCC-MNC qua hook ROM; không đổi SIM thật. Chưa nghiệm thu trên máy.')
+    country.setToolTip('GPS và locale/timezone trong preview; không đổi IP')
+    sim=w.sim_combo=QComboBox(change);sim.setEditable(True);sim.addItem('Current',None);sim.setToolTip('Tên nhà mạng / MCC-MNC qua hook ROM; không đổi SIM thật. Cần kiểm tra kết quả trên máy.')
     w.fill_sim_presets()
-    clear=QComboBox(change);clear.addItem('None');clear.setEnabled(False);clear.setToolTip('Không xóa dữ liệu trong ChangeInfo')
-    w.backup_option=QComboBox(change);w.backup_option.addItems(['Profile','Profile + Apps'])
+    clear=w.clear_option=QComboBox(change)
+    for text,mode in [('Chỉ Info','none'),('Clear App','apps'),('Clear Gmail & Apps','gmail-apps'),('Format Data','format-data')]:clear.addItem(text,mode)
+    clear.setToolTip('Clear có thể xóa app, tài khoản, dữ liệu hệ thống và bộ nhớ trong; xem kế hoạch và xác nhận riêng theo serial')
+    clear.activated.connect(w.cleanup_mode_changed)
+    w.backup_option=QComboBox(change);w.backup_option.addItems(['Full Data','Gmail','App']);w.backup_option.setCurrentIndex(2)
     w.random_brand=QCheckBox('Random',change);w.random_model_choice=QCheckBox('Random',change)
     w.random_country=QCheckBox('Random',change);w.random_sim=QCheckBox('Random',change)
     random_checks=[w.random_brand,w.random_model_choice,w.random_country,w.random_sim]
@@ -267,8 +279,12 @@ def build_ui(w):
             check.setGeometry(280,y,90,30)
             check.setObjectName(('random_brand','random_model','random_country','random_sim')[i])
     w.always_view=QCheckBox('Always View',change);w.always_view.setGeometry(20,256,105,24)
-    for text,x,width in [('Tắt Google',132,94),('Auto Install Apk',231,140)]:
-        check=QCheckBox(text,change);check.setGeometry(x,256,width,24);check.setEnabled(False);check.setToolTip('Chưa hỗ trợ')
+    w.google_toggle=QCheckBox('Tắt Google',change);w.google_toggle.setGeometry(132,256,94,24)
+    w.google_toggle.setToolTip('Gỡ Play Store, Play services và Google Search cho user 0 sau khi đổi info đạt')
+    w.google_toggle.toggled.connect(w.workflow_google_changed)
+    w.auto_install=QCheckBox('Auto Install Apk',change);w.auto_install.setGeometry(231,256,140,24)
+    w.auto_install.setToolTip('Chọn APK và cố định SHA-256; chỉ cài sau khi đổi info đạt')
+    w.auto_install.toggled.connect(w.workflow_apks_changed)
     w.status_label=QLabel('',change);w.status_label.setGeometry(20,287,500,22)
     info=QFrame(change);info.setObjectName('information');info.setGeometry(20,322,287,208)
     title=QLabel('Information Device',change);title.setObjectName('infoTitle');title.setGeometry(36,313,115,21);title.setToolTip('Hồ sơ đang chọn. Options → Kiểm tra để đo trên máy.')
@@ -280,13 +296,36 @@ def build_ui(w):
     w.profile_summary=QLabel();w.profile_summary.hide()
     # Advanced tools remain available through menus; no explanatory cards on Change.
     advanced=QDialog(w);advanced.setWindowTitle('Advanced');advanced.resize(650,480);w.details=advanced;dl=QVBoxLayout(advanced);detail=QTabWidget();dl.addWidget(detail)
-    w.editor=QPlainTextEdit();w.editor.setFont(QFont('Consolas',10));detail.addTab(w.editor,'Profile')
+    w.editor=QPlainTextEdit(advanced);w.editor.hide()
     w.profile_fields={};build=QWidget();form=QGridLayout(build)
     for i,(caption,group,key) in enumerate([('Brand','build','brand'),('Model','build','model'),('Manufacturer','build','manufacturer'),('Product','build','product'),('Device','build','device'),('Operator','identity','operator.name'),('MCC/MNC','identity','operator.numeric')]):
         field=QLineEdit();w.profile_fields[(group,key)]=field;field.editingFinished.connect(w.form_to_profile);form.addWidget(QLabel(caption),i,0);form.addWidget(field,i,1)
     w.fingerprint=QLineEdit();w.fingerprint.editingFinished.connect(w.form_to_profile);form.addWidget(QLabel('Fingerprint'),7,0);form.addWidget(w.fingerprint,7,1);detail.addTab(build,'Build')
-    gps=QWidget();gl=QVBoxLayout(gps);w.gps_enabled=QCheckBox('GPS');gl.addWidget(w.gps_enabled);w.latitude=QLineEdit();w.longitude=QLineEdit();gl.addWidget(w.latitude);gl.addWidget(w.longitude);w.gps_enabled.clicked.connect(w.form_to_profile);w.latitude.editingFinished.connect(w.form_to_profile);w.longitude.editingFinished.connect(w.form_to_profile);detail.addTab(gps,'Location')
+    from .location_ui import add_location
+    add_location(w,detail)
     w.observed_summary=QLabel('');w.observed_summary.setWordWrap(True);detail.addTab(w.observed_summary,'Result')
+    advanced.setWindowTitle('HChanger Extended');advanced.resize(720,680)
+    from .gui_extended import add_extended_tab
+    extended_page = add_extended_tab(w,detail)
+
+    def show_details(page):
+        from .window_placement import fit_window
+
+        detail.setCurrentWidget(page)
+        available = w.screen().availableGeometry()
+        # Qt can request a larger layout after the dialog first becomes visible.
+        advanced.setMaximumSize(max(advanced.minimumWidth(), available.width() - 40),
+                                max(advanced.minimumHeight(), available.height() - 60))
+        advanced.resize(720, 680)
+        advanced.show()
+        fit_window(advanced, owner=w, center=True)
+        advanced.raise_()
+
+    def open_extended():
+        w.load_extended_form()
+        show_details(extended_page)
+
+    w.open_extended = open_extended
     w.editor.textChanged.connect(w.profile_to_form);w.catalog.currentIndexChanged.connect(w.select_catalog)
     w.brand_combo.currentTextChanged.connect(w.filter_models)
     country.activated.connect(w.country_selected)
@@ -305,7 +344,9 @@ def build_ui(w):
     for col in (6,7,8):w.backups.setColumnHidden(col,True)
     w.backups.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu);w.backups.customContextMenuRequested.connect(w.backup_context_menu);bl.addWidget(w.backups)
     settings=QWidget();sl=QVBoxLayout(settings);w.tabs.addTab(settings,'Settings');w.tabs.tabBar().setTabVisible(2,False)
-    w.adb_path=QLineEdit(str(w.root/'data/adb/adb.exe'));w.backup_root=QLineEdit(str(w.root/'Backups'))
+    from .app_preferences import default_backup_root
+    w.adb_path=QLineEdit(str(w.root/'data/adb/adb.exe'));w.backup_root=QLineEdit(str(default_backup_root(w.root)))
+    w.backup_root.editingFinished.connect(w.save_user_paths)
     for caption,field in [('ADB',w.adb_path),('Lưu backup',w.backup_root)]:
         sl.addWidget(QLabel(caption));row=QHBoxLayout();row.addWidget(field);row.addWidget(control('path_'+caption,'Edit',lambda _,f=field,t=caption:w.choose_path(f,t),settings));sl.addLayout(row)
     w.packages=QPlainTextEdit();w.packages.setPlaceholderText('Packages');sl.addWidget(w.packages)
@@ -315,29 +356,44 @@ def build_ui(w):
         check=QCheckBox(name.upper() if name=='efs' else name.title());check.setChecked(name in ('boot','system','vendor','data'));w.partition_choices[name]=check;row.addWidget(check)
         check.toggled.connect(lambda *_:w.partitions.setText(' '.join(n for n,c in w.partition_choices.items() if c.isChecked())))
     sl.addLayout(row);row=QHBoxLayout();row.addWidget(control('discover_partitions','TWRP',lambda:w.enqueue('partitions'),settings));row.addWidget(control('backup_partitions','Backup System',lambda:w.enqueue('partitions-backup'),settings));sl.addLayout(row);w.partition_summary=QLabel('');sl.addWidget(w.partition_summary);sl.addStretch()
-    log_dialog=QDialog(w);log_dialog.setWindowTitle('Log');log_dialog.resize(720,420);w.log_panel=log_dialog;ll=QVBoxLayout(log_dialog);w.log=QPlainTextEdit();w.log.setReadOnly(True);ll.addWidget(w.log);ll.addWidget(control('clear_log','Clear',w.log.clear,log_dialog))
+    log_dialog=QDialog(w);log_dialog.setWindowTitle('Logs · Phiên hiện tại');log_dialog.resize(720,420);w.log_panel=log_dialog;ll=QVBoxLayout(log_dialog);w.log=QPlainTextEdit();w.log.setReadOnly(True);ll.addWidget(w.log);ll.addWidget(control('clear_log','Xóa nội dung cửa sổ log',w.log.clear,log_dialog))
     w.pending_summary=QLabel();w.pending_summary.hide()
     w.progress=QProgressBar(change);w.progress.setGeometry(20,309,373,3);w.progress.setTextVisible(False);w.progress.setRange(0,1);w.progress.hide()
-    actions=[('random_model','Random Info',w.random_model),('random_profile','Random Data',w.random_profile),('open_profile','Open Profile',w.open_profile),('save_profile','Save Profile',w.save_profile),('backup_profile','Backup Profile',lambda:w.enqueue('profile-backup')),('change','Change Info',lambda:w.enqueue('change')),('verify','Kiểm tra thông tin',lambda:w.enqueue('verify')),('report','Report',w.open_latest_report),('advanced','Advanced',lambda:w.details.setVisible(not w.details.isVisible())),('refresh_backups','Reload Backup',w.refresh_backups),('integrity','Verify Backup',w.integrity_selected),('rollback','Undo Restore',w.rollback_selected),('open_backup','Open Folder',w.open_backup_folder),('restore','Restore',w.restore_selected),('settings','Settings',w.show_settings),('import_catalog','Import Models',w.import_catalog),('log','Log',w.toggle_log),('cancel','Cancel',w.cancel_pending),('run','Run Queue',w.start_queue),('help','Hướng dẫn',w.show_help)]
+    actions=[('random_model','Random Info',w.random_info),('random_profile','Random Data',w.random_profile),('open_profile','Open Profile',w.open_profile),('save_profile','Save Profile',w.save_profile),('backup_profile','Backup Profile',lambda:w.enqueue('profile-backup')),('change','Change Info',lambda:w.enqueue('change')),('verify','Kiểm tra thông tin',lambda:w.enqueue('verify')),('report','Report',w.open_latest_report),('advanced','Advanced',lambda:w.details.hide() if w.details.isVisible() else w.open_extended()),('refresh_backups','Reload Backup',w.refresh_backups),('integrity','Verify Backup',w.integrity_selected),('rollback','Undo Restore',w.rollback_selected),('open_backup','Open Folder',w.open_backup_folder),('restore','Restore',w.restore_selected),('settings','Settings',w.show_settings),('import_catalog','Import Models',w.import_catalog),('log','Log',w.toggle_log),('cancel','Cancel',w.cancel_pending),('run','Run Queue',w.start_queue),('help','Hướng dẫn',w.show_help)]
     for key,text,handler in actions:hidden_control(key,text,handler)
     w.controls['report'].setEnabled(False)
-    for text,key in [('Location','advanced'),('Add Packages','settings')]:options.addAction(text,w.controls[key].click)
+    options.addAction('Extended',w.open_extended)
+    options.addAction('Location',lambda:show_details(w.location_page))
+    options.addAction('Chế độ nhà mạng SIM',w.configure_sim_mode)
+    options.addAction('Cập nhật engine SIM/CPU',w.update_runtime)
+    options.addAction('Thư mục APK / XAPK',w.choose_install_folder)
+    options.addAction('Wi-Fi mặc định',lambda:w.configure_wifi())
+    options.addAction('Add Packages',w.show_cleanup_packages)
     update=options.addAction('Update Tool');update.setEnabled(False);update.setToolTip('Chưa có dịch vụ cập nhật')
-    options.addAction('Chỉnh View',w.controls['log'].click)
+    options.addAction('Chỉnh View',w.configure_view)
     tools=options.addMenu('Tools')
+    tools.addAction('Xem kế hoạch Change offline',w.show_change_plan)
+    tools.addAction('Nhập backup Pchanger — App / Gmail / Full Data',w.import_pchanger_backup)
+    tools.addAction('Random Build Pchanger trong preview',w.random_pchanger_build)
+    tools.addAction('Cấu hình Random đầy đủ từ Pchanger gốc',w.configure_original_random)
+    tools.addAction('Nhập country/nhà mạng Pchanger',w.import_region_catalog)
+    w.cookie_export_action=tools.addAction('Xuất cookie Shopee/TikTok trước Change')
+    w.cookie_export_action.setCheckable(True);w.cookie_export_action.toggled.connect(w.cookie_export_changed)
+    tools.addAction('Thêm thiết lập sau boot Pchanger vào preview',w.use_pchanger_post_boot)
+    installer_menu=tools.addMenu('Bộ cài ROM EXP1')
+    from .installer import MODES, MODE_LABELS
+    for mode in MODES:
+        installer_menu.addAction(MODE_LABELS[mode],lambda checked=False,m=mode:w.run_installer(m))
     tools.addAction('Tác vụ',w.show_queue)
     for key in ['verify','report','open_profile','save_profile','import_catalog','backup_profile','refresh_backups','integrity','rollback','open_backup','restore','settings','run','cancel']:
         action=tools.addAction(w.controls[key].text(),w.controls[key].click);w.menu_controls.append((action,w.controls[key]))
     help_menu.addAction('Hướng dẫn',w.controls['help'].click)
+    show_logs=logs_menu.addAction('Xem log hiện tại',w.show_log);show_logs.setShortcut('Ctrl+L')
+    logs_menu.addAction('Mở thư mục log',w.open_logs_folder)
+    logs_menu.addAction('Lưu log ra file…',w.export_log)
+    logs_menu.addAction('Lịch sử tác vụ và cảnh báo…',w.show_queue)
     for text in ['Tele Admin','API']:
         action=help_menu.addAction(text);action.setEnabled(False);action.setToolTip('Không có dịch vụ tương ứng trong HChanger')
-    class Anchors(QObject):
-        def eventFilter(self,obj,event):
-            if event.type()==QEvent.Type.Resize:arrange(event.size().width(),event.size().height())
-            return False
-    def arrange(width,height):
-        header.resize(width,47);minimize.move(width-90,10);close.move(width-46,10)
-        left.setGeometry(10,47,320,height-57);device_scroll.setGeometry(0,34,320,height-91)
-        tab_background.setGeometry(340,47,width-350,40)
-        w.tabs.setGeometry(340,47,width-350,height-57)
-    w.ui_anchors=Anchors(canvas);canvas.installEventFilter(w.ui_anchors);arrange(1069,651)
+    tab_background.hide()
+    from .gui_responsive import apply_shell
+    apply_shell(w,canvas,header,left,device_scroll,change,info,title,menus,minimize,close,version)
