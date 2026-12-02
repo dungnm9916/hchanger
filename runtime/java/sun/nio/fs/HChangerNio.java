@@ -27,7 +27,7 @@ public final class HChangerNio {
         // O_ACCMODE, O_CREAT, O_EXCL, O_TRUNC, O_APPEND, O_DIRECTORY, O_PATH.
         if ((flags & (3 | 64 | 128 | 512 | 1024 | 65536 | 2097152)) != 0) return null;
         String leaf = leaf(name);
-        if (leaf == null && batteryLeaf(name) == null) return null;
+        if (leaf == null && batteryLeaf(name) == null && thermalLeaf(name) == null) return null;
         try {
             int uid = Process.myUid();
             if (uid % 100000 < 10000) return null;
@@ -49,6 +49,16 @@ public final class HChangerNio {
         // Battery sysfs is gated on its own flag, independent of CPU projection.
         String battery = batteryLeaf(name);
         if (battery != null) return "true".equals(config.getProperty("battery.enabled")) ? battery : null;
+        // Thermal zones gated on their own flag + projected zone count.
+        String thermal = thermalLeaf(name);
+        if (thermal != null) {
+            if (!"true".equals(config.getProperty("thermal.enabled"))) return null;
+            try {
+                int zones = Integer.parseInt(config.getProperty("thermal.zoneCount", "0"));
+                int index = Integer.parseInt(thermal.substring(8, thermal.lastIndexOf('-')));
+                return (zones >= 1 && zones <= 64 && index < zones) ? thermal : null;
+            } catch (NumberFormatException failure) { return null; }
+        }
         String leaf = leaf(name);
         if (leaf == null || !"true".equals(config.getProperty("cpu.enabled"))) return null;
         try {
@@ -65,6 +75,22 @@ public final class HChangerNio {
         if ("/sys/class/power_supply/battery/temp".equals(name)) return "battery-temp";
         if ("/sys/class/power_supply/battery/voltage_now".equals(name)) return "battery-voltage_now";
         if ("/sys/class/power_supply/battery/charge_full_design".equals(name)) return "battery-charge_full_design";
+        return null;
+    }
+
+    public static String thermalLeaf(String name) {
+        String prefix = "/sys/class/thermal/thermal_zone";
+        if (!name.startsWith(prefix)) return null;
+        String rest = name.substring(prefix.length());  // "{i}/type" or "{i}/temp"
+        int slash = rest.indexOf('/');
+        if (slash < 1) return null;
+        String core = rest.substring(0, slash);
+        String file = rest.substring(slash + 1);
+        if (!core.matches("0|[1-9][0-9]?")) return null;
+        int index = Integer.parseInt(core);
+        if (index >= 64) return null;
+        if (file.equals("type")) return "thermal-" + index + "-type";
+        if (file.equals("temp")) return "thermal-" + index + "-temp";
         return null;
     }
 

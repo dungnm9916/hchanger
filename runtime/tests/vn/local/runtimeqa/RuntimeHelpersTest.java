@@ -5,6 +5,8 @@ import java.util.Properties;
 import sun.nio.fs.HChangerNio;
 import android.util.HChangerTelephony;
 import android.util.HChangerWifi;
+import android.util.HChangerSensor;
+import android.util.HChangerCamera;
 
 public class RuntimeHelpersTest {
     private static int checks;
@@ -60,6 +62,51 @@ public class RuntimeHelpersTest {
         config.setProperty("wifi.scanList","B4:EF:39:AA:BB:CC,5,2412,"+b64Ssid+","+b64Caps);
         equal(null,HChangerWifi.select(10316,config));
         config.remove("wifi.enabled");config.remove("wifi.scanList");
+        // Thermal zones (file projection, gated independently like battery).
+        config.setProperty("thermal.enabled","true");config.setProperty("thermal.zoneCount","3");
+        equal("thermal-0-type",HChangerNio.select("/sys/class/thermal/thermal_zone0/type",0,10316,config));
+        equal("thermal-2-temp",HChangerNio.select("/sys/class/thermal/thermal_zone2/temp",0,10316,config));
+        equal(null,HChangerNio.select("/sys/class/thermal/thermal_zone3/type",0,10316,config));
+        equal(null,HChangerNio.select("/sys/class/thermal/thermal_zone0/type",0,1000,config));
+        config.setProperty("thermal.enabled","false");
+        equal(null,HChangerNio.select("/sys/class/thermal/thermal_zone0/type",0,10316,config));
+        config.remove("thermal.enabled");config.remove("thermal.zoneCount");
+        equal(null,HChangerNio.select("/sys/class/thermal/thermal_zone0/type",0,10316,config));
+        // Sensor roster (Java-API helper, same shape as Wi-Fi).
+        java.nio.charset.Charset u8=java.nio.charset.StandardCharsets.UTF_8;
+        String sName=Base64.getEncoder().encodeToString("LSM6DSL Acceleration Sensor".getBytes(u8));
+        String sVendor=Base64.getEncoder().encodeToString("STMicroelectronics".getBytes(u8));
+        String s1=sName+","+sVendor+",1,1,78.4532,0.0023956,0.15,10000";
+        equal(null,HChangerSensor.select(10316,config));
+        config.setProperty("sensor.enabled","true");config.setProperty("sensor.list",s1);
+        List<HChangerSensor.Entry> sensors=HChangerSensor.select(10316,config);
+        equal(1,sensors==null?null:sensors.size());
+        equal("LSM6DSL Acceleration Sensor",sensors.get(0).name);
+        equal("STMicroelectronics",sensors.get(0).vendor);
+        equal(1,sensors.get(0).type);equal(10000,sensors.get(0).minDelay);
+        equal(null,HChangerSensor.select(1000,config));
+        config.setProperty("sensor.list","onlyonefield");
+        equal(null,HChangerSensor.select(10316,config));
+        config.setProperty("sensor.enabled","false");config.setProperty("sensor.list",s1);
+        equal(null,HChangerSensor.select(10316,config));
+        config.remove("sensor.enabled");config.remove("sensor.list");
+        // Camera characteristics (Java-API helper).
+        String cId=Base64.getEncoder().encodeToString("0".getBytes(u8));
+        String cSizes=Base64.getEncoder().encodeToString("4032x3024,1920x1080".getBytes(u8));
+        String c1=cId+",1,4032,3024,5.6,4.2,4.3,1.5,50,800,"+cSizes;
+        equal(null,HChangerCamera.select(10316,config));
+        config.setProperty("camera.enabled","true");config.setProperty("camera.list",c1);
+        List<HChangerCamera.Entry> cams=HChangerCamera.select(10316,config);
+        equal(1,cams==null?null:cams.size());
+        equal("0",cams.get(0).id);equal(1,cams.get(0).facing);
+        equal(4032,cams.get(0).pixelWidth);equal(800,cams.get(0).isoMax);
+        equal("4032x3024,1920x1080",cams.get(0).supportedSizes);
+        equal(null,HChangerCamera.select(1000,config));
+        config.setProperty("camera.list",cId+",2,4032,3024,5.6,4.2,4.3,1.5,50,800,"+cSizes);
+        equal(null,HChangerCamera.select(10316,config));
+        config.setProperty("camera.enabled","false");config.setProperty("camera.list",c1);
+        equal(null,HChangerCamera.select(10316,config));
+        config.remove("camera.enabled");config.remove("camera.list");
         equal("45002",HChangerTelephony.select("operator.numeric",10316,config));
         equal("KT",HChangerTelephony.select("operator.name",1010316,config));
         equal(null,HChangerTelephony.select("operator.numeric",1000,config));

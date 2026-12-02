@@ -11,6 +11,7 @@ BOOLS = {f"{group}.enabled" for group in ("install", "step", "gps", "kernel", "d
 BOOLS |= {"cpu.procAvailable", "cpu.frequencyAvailable", "install.perPackage", "step.shared", "kernel.releaseOnly", "hardware.bound"}
 BOOLS.add('kernel.legacyEnabled')
 BOOLS.add('wifi.enabled')
+BOOLS |= {'thermal.enabled', 'sensor.enabled', 'camera.enabled'}
 RANGES = {"display.width": (320, 3840), "display.height": (320, 3840), "display.dpi": (120, 960),
           "memory.totalBytes": (256 * 1024**2, 64 * 1024**3), "kernel.uptimeBaseMillis": (0, 8760*3600000),
           "step.base": (0, 10000000), "step.perSecond": (0, 10), "install.minDays": (0, 3650),
@@ -23,7 +24,8 @@ RANGES = {"display.width": (320, 3840), "display.height": (320, 3840), "display.
           "battery.temperatureTenths": (150, 550), "battery.voltageMv": (3000, 5000)}
 TEXT_KEYS = {"gps.province", "revision", "createdMillis", "hardware.brand", "hardware.model", "hardware.product", "hardware.gpu.vendor", "hardware.gpu.renderer", "hardware.gpu.version", "hardware.preview",
              "kernel.release", "kernel.version", "kernel.builder", "cpu.referenceStatus", "cpu.source",
-             "cpu.sourceSha256", "cpu.identities", "cpu.maxFrequenciesKHz", "memory.reference", "wifi.scanList"}
+             "cpu.sourceSha256", "cpu.identities", "cpu.maxFrequenciesKHz", "memory.reference", "wifi.scanList",
+             "thermal.zones", "sensor.list", "camera.list"}
 IDENTITY_KEYS = {"model", "platform", "gpu.vendor", "gpu.renderer", "gpu.version",
                  "operator.numeric", "operator.name", "operator.mode", "sensor.samsungMetadata", "soc.manufacturer"}
 BUILD_KEYS = {"brand", "manufacturer", "model", "product", "device", "board", "hardware", "fingerprint"}

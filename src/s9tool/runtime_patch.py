@@ -1,5 +1,6 @@
 """Pinned, separately confirmed boot-library update and profile payloads."""
 from __future__ import annotations
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -69,7 +70,8 @@ def sim_mode(profile):
 def needed(profile):
     ext = profile.get('extended', {})
     return (ext.get('cpu.enabled') == 'true' or sim_mode(profile) == 'virtual'
-            or 'battery.enabled' in ext or 'wifi.enabled' in ext)
+            or 'battery.enabled' in ext or 'wifi.enabled' in ext
+            or 'thermal.enabled' in ext or 'sensor.enabled' in ext or 'camera.enabled' in ext)
 
 
 def payloads(profile):
@@ -138,6 +140,54 @@ def payloads(profile):
             if not 1 <= len(entries) <= 8 or any(len(entry.split(',')) != 5 for entry in entries):
                 raise ValueError('wifi.scanList cần 1..8 mục, mỗi mục 5 trường')
             config['wifi.scanList'] = scan
+    # Thermal zones: sysfs file projection (mirrors battery/CPU), gated on
+    # thermal.enabled. Zone type strings are hardware ground truth supplied by the
+    # caller (captured from the real star2lte), never invented here.
+    thermal = ext.get('thermal.enabled')
+    if thermal is not None:
+        if thermal not in ('true', 'false'):
+            raise ValueError('thermal.enabled phải là true/false')
+        config['thermal.enabled'] = thermal
+        if thermal == 'true':
+            zones = ext.get('thermal.zones')
+            if not zones or len(zones) > 8192:
+                raise ValueError('thermal.zones cần 1..8192 ký tự')
+            entries = zones.split(';')
+            if not 1 <= len(entries) <= 64:
+                raise ValueError('thermal.zones cần 1..64 vùng')
+            for index, entry in enumerate(entries):
+                field = entry.split(',')
+                if len(field) != 2:
+                    raise ValueError('thermal.zones: mỗi vùng cần typeB64,tempMilli')
+                try:
+                    zone_type = base64.b64decode(field[0], validate=True).decode('utf-8')
+                except (ValueError, UnicodeDecodeError):
+                    raise ValueError('thermal.zones: type base64 không hợp lệ')
+                if not 1 <= len(zone_type) <= 64 or any(c in zone_type for c in '\r\n\0'):
+                    raise ValueError('thermal.zones: type dài 1..64, không ký tự điều khiển')
+                if not re.fullmatch('-?[0-9]{1,7}', field[1]) or not -40000 <= int(field[1]) <= 200000:
+                    raise ValueError('thermal.zones: tempMilli ngoài phạm vi')
+                result['etc/HChangerRuntime/thermal-%d-type' % index] = (zone_type + '\n').encode('utf-8')
+                result['etc/HChangerRuntime/thermal-%d-temp' % index] = (field[1] + '\n').encode('ascii')
+            config['thermal.zoneCount'] = str(len(entries))
+    # Sensor list + Camera characteristics: single runtime scalars, served through
+    # android.util.HChangerSensor / HChangerCamera. The consumer validates each
+    # field; here only the opt-in flag and coarse shape are checked (as for Wi-Fi).
+    for family, maxcount, nfields in (('sensor', 64, 8), ('camera', 8, 11)):
+        flag = ext.get(family + '.enabled')
+        if flag is None:
+            continue
+        if flag not in ('true', 'false'):
+            raise ValueError(family + '.enabled phải là true/false')
+        config[family + '.enabled'] = flag
+        if flag == 'true':
+            spec = ext.get(family + '.list')
+            if not spec or len(spec) > 8192:
+                raise ValueError(family + '.list cần 1..8192 ký tự')
+            items = spec.split(';')
+            if not 1 <= len(items) <= maxcount or any(len(it.split(',')) != nfields for it in items):
+                raise ValueError('%s.list cần 1..%d mục, mỗi mục %d trường' % (family, maxcount, nfields))
+            config[family + '.list'] = spec
     config['generation'] = hashlib.sha256(json.dumps(profile, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
     # Active is last. Every payload is staged in recovery; apps never see a
     # partially updated generation while the device is running Android.

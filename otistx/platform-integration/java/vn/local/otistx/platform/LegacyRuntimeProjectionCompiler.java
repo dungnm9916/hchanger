@@ -63,10 +63,57 @@ public final class LegacyRuntimeProjectionCompiler {
                 active.put("wifi.scanList",list);
             }
         }
+        // Thermal zones: sysfs file projection mirroring battery. Zone type strings are
+        // hardware ground truth supplied by the caller (captured from the real star2lte),
+        // served to apps through sun.nio.fs.HChangerNio. Bytes mirror runtime_patch.payloads().
+        String thermal=ext.get("thermal.enabled");
+        if(thermal!=null){
+            if(!thermal.equals("true")&&!thermal.equals("false"))throw new IllegalArgumentException("thermal enabled boolean required");
+            active.put("thermal.enabled",thermal);
+            if(thermal.equals("true")){
+                String zones=ext.get("thermal.zones");
+                if(zones==null||zones.isEmpty()||zones.length()>8192)throw new IllegalArgumentException("thermal.zones 1..8192 chars required");
+                String[] zoneEntries=zones.split(";",-1);
+                if(zoneEntries.length<1||zoneEntries.length>64)throw new IllegalArgumentException("thermal.zones 1..64 entries");
+                for(int z=0;z<zoneEntries.length;z++){
+                    String[] field=zoneEntries[z].split(",",-1);
+                    if(field.length!=2)throw new IllegalArgumentException("thermal.zones entry shape");
+                    String type;
+                    try{type=new String(Base64.getDecoder().decode(field[0]),StandardCharsets.UTF_8);}
+                    catch(IllegalArgumentException bad){throw new IllegalArgumentException("thermal.zones type base64");}
+                    if(type.isEmpty()||type.length()>64)throw new IllegalArgumentException("thermal.zones type length");
+                    for(int k=0;k<type.length();k++){char c=type.charAt(k);if(c=='\r'||c=='\n'||c==0)throw new IllegalArgumentException("thermal.zones type control char");}
+                    if(!field[1].matches("-?[0-9]{1,7}"))throw new IllegalArgumentException("thermal.zones tempMilli shape");
+                    long milli=Long.parseLong(field[1]);if(milli<-40000||milli>200000)throw new IllegalArgumentException("thermal.zones tempMilli range");
+                    out.put(ROOT+"thermal-"+z+"-type",writeUtf8(type+"\n"));
+                    out.put(ROOT+"thermal-"+z+"-temp",write(field[1]+"\n"));
+                }
+                active.put("thermal.zoneCount",Integer.toString(zoneEntries.length));
+            }
+        }
+        // Sensor roster + Camera characteristics: single runtime scalars served by
+        // android.util.HChangerSensor / HChangerCamera. Coarse shape only here (as Wi-Fi);
+        // the Java-API consumer validates each field.
+        for(String family:new String[]{"sensor","camera"}){
+            int maxcount=family.equals("sensor")?64:8,nfields=family.equals("sensor")?8:11;
+            String flag=ext.get(family+".enabled");
+            if(flag==null)continue;
+            if(!flag.equals("true")&&!flag.equals("false"))throw new IllegalArgumentException(family+" enabled boolean required");
+            active.put(family+".enabled",flag);
+            if(flag.equals("true")){
+                String spec=ext.get(family+".list");
+                if(spec==null||spec.isEmpty()||spec.length()>8192)throw new IllegalArgumentException(family+".list 1..8192 chars required");
+                String[] items=spec.split(";",-1);
+                if(items.length<1||items.length>maxcount)throw new IllegalArgumentException(family+".list entry count");
+                for(String it:items)if(it.split(",",-1).length!=nfields)throw new IllegalArgumentException(family+".list entry shape");
+                active.put(family+".list",spec);
+            }
+        }
         out.put(ROOT+"active.properties",write(properties(active)));return Collections.unmodifiableMap(out);
     }
     private static long range(String value,long low,long high,String field){if(value==null||!value.matches("[0-9]{1,7}"))throw new IllegalArgumentException(field+" integer required");long n=Long.parseLong(value);if(n<low||n>high)throw new IllegalArgumentException(field+" out of range");return n;}
     private static ProjectionArtifact.Payload write(String value){byte[] bytes=value.getBytes(StandardCharsets.US_ASCII);if(bytes.length>1048576)throw new IllegalArgumentException("payload byte budget");return ProjectionArtifact.Payload.write(bytes);}
+    private static ProjectionArtifact.Payload writeUtf8(String value){byte[] bytes=value.getBytes(StandardCharsets.UTF_8);if(bytes.length>1048576)throw new IllegalArgumentException("payload byte budget");return ProjectionArtifact.Payload.write(bytes);}
     private static String properties(Map<String,String> values){StringBuilder out=new StringBuilder();for(Map.Entry<String,String> e:values.entrySet())out.append(escape(e.getKey())).append('=').append(escape(e.getValue())).append('\n');return out.toString();}
     private static String escape(String text){StringBuilder b=new StringBuilder();for(int i=0;i<text.length();i++){char c=text.charAt(i);if(c=='\\')b.append("\\\\");else if(c=='\t')b.append("\\t");else if(c=='='||c==':'||(i==0&&c==' '))b.append('\\').append(c);else if(c>=32&&c<=126)b.append(c);else{b.append("\\u");String h=Integer.toHexString(c);for(int j=h.length();j<4;j++)b.append('0');b.append(h);}}return b.toString();}
 }
