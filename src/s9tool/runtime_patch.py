@@ -1,0 +1,252 @@
+"""Pinned, separately confirmed boot-library update and profile payloads."""
+from __future__ import annotations
+import hashlib
+import json
+from pathlib import Path
+import re
+from .profile import properties
+from .storage import write_json
+from .adb import DeviceError, quote
+
+ACTIVE = 'etc/HChangerRuntime/active.properties'
+BINARIES = ('apex/com.android.art/javalib/core-oj.jar', 'framework/framework.jar')
+CPU_FILES = tuple('etc/HChangerRuntime/'+name for name in
+    ('cpuinfo','possible','present',*(f'cpu{i}-maxfreq' for i in range(32))))
+PINNED = {
+    BINARIES[0]:('5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9',
+                 '098e9c660da1ac37cbab7fc72f5eda324e109061aafff662ada68aa0956a7b1d'),
+    BINARIES[1]:('df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e',
+                 '7fc8790cc37945df8f86973319c1f930524030047eabecdcf1d2156978809613')}
+
+
+def bundle_dir():
+    import sys
+    root = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[2]
+    return root/'data/runtime'
+
+
+def manifest():
+    value = json.loads((bundle_dir()/'manifest.json').read_text(encoding='utf-8'))
+    if value.get('schema') != 1 or value.get('id') != 'hchanger-runtime-1':
+        raise ValueError('Bản vá runtime không hợp lệ')
+    if value.get('status') != 'offline-built-not-device-accepted' or value.get('sdk_dex_validation') != 'passed':
+        raise ValueError('Bản vá runtime chưa qua kiểm tra định dạng DEX; chưa được cài')
+    files = value.get('files', [])
+    if len(files) != 2 or {item.get('target') for item in files} != set(BINARIES):
+        raise ValueError('Bản vá thiếu hoặc thừa thư viện')
+    for item in files:
+        if item.get('file') not in ('core-oj.jar','framework.jar') or any(
+            not re.fullmatch('[0-9a-f]{64}', item.get(key,'')) for key in ('before_sha256','after_sha256')):
+            raise ValueError('Manifest runtime có đường dẫn/hash không hợp lệ')
+        if (item['before_sha256'], item['after_sha256']) != PINNED[item['target']]:
+            raise ValueError('Manifest runtime khác bản vá đã ghim trong engine')
+    return value
+
+
+def patched_hashes():
+    return {item['target']:item['after_sha256'] for item in manifest()['files']}
+
+
+def accepted_hashes(target, original):
+    # A missing optional bundle never admits an unknown installed component.
+    try: alternate = patched_hashes().get(target)
+    except (OSError, ValueError, KeyError): alternate = None
+    from .rom_compatibility import OTISTX_SERVICES
+    services = OTISTX_SERVICES if target == 'framework/services.jar' else None
+    return {original, alternate, services} - {None}
+
+
+def confirmation():
+    data = json.dumps(manifest(), sort_keys=True, separators=(',',':')).encode('utf-8')
+    return 'RUNTIME-'+hashlib.sha256(data).hexdigest()
+
+
+def sim_mode(profile):
+    identity = profile.get('identity', {})
+    return identity.get('operator.mode', 'virtual' if identity.get('operator.numeric') else 'physical')
+
+
+def needed(profile):
+    ext = profile.get('extended', {})
+    return (ext.get('cpu.enabled') == 'true' or sim_mode(profile) == 'virtual'
+            or 'battery.enabled' in ext or 'wifi.enabled' in ext)
+
+
+def payloads(profile):
+    ext = profile.get('extended', {}); identity = profile.get('identity', {})
+    config = {'schema':'1','cpu.enabled':ext.get('cpu.enabled','false'),'sim.mode':sim_mode(profile)}
+    if config['sim.mode'] == 'virtual':
+        config.update({key:identity[key] for key in ('operator.numeric','operator.name')})
+    result = {}
+    if config['cpu.enabled'] == 'true':
+        cores = int(ext['cpu.coreCount']); identities = ext['cpu.identities'].split(',')
+        config['cpu.coreCount'] = str(cores)
+        frequencies = ext['cpu.maxFrequenciesKHz'].split(',')
+        if not (1 <= cores <= 32 and len(identities) == len(frequencies) == cores):
+            raise ValueError('CPU runtime không khớp số nhân')
+        if any(not re.fullmatch('[0-9]{6,7}',value) or not 100000 <= int(value) <= 6000000 for value in frequencies):
+            raise ValueError('Tần số CPU runtime phải từ 100000 đến 6000000 kHz')
+        parts = []
+        for core, text in enumerate(identities):
+            implementer, part, variant, revision = text.split(':')
+            parts.append(f'processor\t: {core}\nBogoMIPS\t: 52.00\nFeatures\t: fp asimd\n'
+                f'CPU implementer\t: 0x{int(implementer,16):x}\nCPU architecture: 8\n'
+                f'CPU variant\t: 0x{int(variant):x}\nCPU part\t: 0x{int(part,16):x}\n'
+                f'CPU revision\t: {int(revision)}\n\n')
+            result[f'etc/HChangerRuntime/cpu{core}-maxfreq'] = (frequencies[core]+'\n').encode('ascii')
+        result['etc/HChangerRuntime/cpuinfo'] = ''.join(parts).encode('ascii')
+        for name in ('possible','present'):
+            result['etc/HChangerRuntime/'+name] = ('0\n' if cores == 1 else f'0-{cores-1}\n').encode('ascii')
+    # Battery sysfs projection (mirrors LegacyRuntimeProjectionCompiler; gated on
+    # presence of battery.enabled so profiles that never opt in stay byte-identical).
+    def _range(value, low, high, field):
+        if value is None or not re.fullmatch('[0-9]{1,7}', value):
+            raise ValueError(field + ' phải là số nguyên')
+        number = int(value)
+        if not low <= number <= high:
+            raise ValueError(field + ' ngoài phạm vi')
+        return number
+    battery = ext.get('battery.enabled')
+    if battery is not None:
+        if battery not in ('true', 'false'):
+            raise ValueError('battery.enabled phải là true/false')
+        config['battery.enabled'] = battery
+        if battery == 'true':
+            cycle = _range(ext.get('battery.cycleCount'), 0, 5000, 'battery.cycleCount')
+            temp = _range(ext.get('battery.temperatureTenths'), 150, 550, 'battery.temperatureTenths')
+            voltage_mv = _range(ext.get('battery.voltageMv'), 3000, 5000, 'battery.voltageMv')
+            design_mah = _range(ext.get('battery.designCapacityMah'), 500, 10000, 'battery.designCapacityMah')
+            config['battery.cycleCount'] = str(cycle); config['battery.temperatureTenths'] = str(temp)
+            config['battery.voltageMv'] = str(voltage_mv); config['battery.designCapacityMah'] = str(design_mah)
+            # sysfs units: temp tenths of °C, voltage_now in µV, charge_full_design in µAh.
+            result['etc/HChangerRuntime/battery-cycle_count'] = (str(cycle) + '\n').encode('ascii')
+            result['etc/HChangerRuntime/battery-temp'] = (str(temp) + '\n').encode('ascii')
+            result['etc/HChangerRuntime/battery-voltage_now'] = (str(voltage_mv * 1000) + '\n').encode('ascii')
+            result['etc/HChangerRuntime/battery-charge_full_design'] = (str(design_mah * 1000) + '\n').encode('ascii')
+    # Wi-Fi scan fingerprint: a single scalar in the runtime config, served by
+    # WifiService through android.util.HChangerWifi. No extra artifact file.
+    wifi = ext.get('wifi.enabled')
+    if wifi is not None:
+        if wifi not in ('true', 'false'):
+            raise ValueError('wifi.enabled phải là true/false')
+        config['wifi.enabled'] = wifi
+        if wifi == 'true':
+            scan = ext.get('wifi.scanList')
+            if not scan or len(scan) > 4096:
+                raise ValueError('wifi.scanList cần 1..4096 ký tự')
+            entries = scan.split(';')
+            if not 1 <= len(entries) <= 8 or any(len(entry.split(',')) != 5 for entry in entries):
+                raise ValueError('wifi.scanList cần 1..8 mục, mỗi mục 5 trường')
+            config['wifi.scanList'] = scan
+    config['generation'] = hashlib.sha256(json.dumps(profile, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+    # Active is last. Every payload is staged in recovery; apps never see a
+    # partially updated generation while the device is running Android.
+    result[ACTIVE] = properties(config)
+    return result
+
+
+def integrated_snapshot_installed(adb, serial):
+    """Read-only routing hint; Rom.mount still revalidates before writing."""
+    from .device_identity import rom_identity_command
+    from .rom_compatibility import parse_shared_snapshot_receipt
+    receipt = adb.shell(serial, rom_identity_command(), timeout=12, check=False)
+    return parse_shared_snapshot_receipt(receipt) is not None
+
+
+def require_installed(adb, serial, profile, *, recovery=False, shared_snapshot=False):
+    if type(shared_snapshot) is not bool:raise ValueError('Explicit snapshot mode boolean required')
+    if not shared_snapshot and not needed(profile): return
+    if shared_snapshot:
+        from .rom_compatibility import (BASE_HASHES,match_shared_snapshot_components,
+                                       shared_snapshot_native_hashes)
+        root='/system_root/system/' if recovery else '/system/'
+        observed={}
+        for target in BASE_HASHES:
+            path=root+target if recovery or not target.startswith('apex/') else '/'+target
+            raw=adb.shell(serial,'sha256sum '+quote(path),check=False)
+            observed[target]=raw.split()[0] if isinstance(raw,str) and raw.split() else ''
+        contract=match_shared_snapshot_components(observed)
+        if contract is None:
+            raise DeviceError('Engine snapshot tích hợp không khớp bộ ROM đã kiểm tra. '
+                              'Không cài engine SIM/CPU cũ lên ROM này. '
+                              'Chưa ghi profile; không cần Restore cho lần dừng này.')
+        expected_hashes=shared_snapshot_native_hashes(contract)
+    else:expected_hashes=patched_hashes()
+    root = '/system_root/system/' if recovery else '/system/'
+    for target, expected in expected_hashes.items():
+        path = root+target if recovery or not target.startswith('apex/') else '/'+target
+        result = adb.shell(serial, 'sha256sum '+quote(path), check=False)
+        actual = result.split()[0] if isinstance(result,str) and result.split() else ''
+        if actual != expected:
+            if shared_snapshot:
+                raise DeviceError('Engine snapshot tích hợp không khớp bộ ROM đã kiểm tra. '
+                                  'Không cài engine SIM/CPU cũ lên ROM này. '
+                                  'Chưa ghi profile; không cần Restore cho lần dừng này.')
+            from .rom_compatibility import shared_snapshot_hashes
+            if actual == shared_snapshot_hashes().get(target):
+                raise DeviceError('ROM có engine snapshot nhưng bộ thư viện chưa được xác minh đồng bộ. '
+                                  'Không cài engine SIM/CPU cũ lên ROM này. '
+                                  'Chưa ghi profile; không cần Restore cho lần dừng này.')
+            raise DeviceError('Máy chưa có bản vá SIM/CPU tương thích. Mở Options → Cập nhật engine SIM/CPU trước khi Change. '
+                              'Chưa ghi profile; không cần Restore cho lần dừng này.')
+
+
+def install(rom, serial, token):
+    if token != confirmation(): raise ValueError('Cần xác nhận riêng bản vá thư viện khởi động SIM/CPU')
+    items = manifest()['files']; binaries = {}
+    for item in items:
+        data = (bundle_dir()/item['file']).read_bytes()
+        if hashlib.sha256(data).hexdigest() != item['after_sha256']:
+            raise ValueError('File runtime đã đổi sau build: '+item['file'])
+        binaries[item['target']] = data
+    rom.mount(serial)
+    rom.adb.shell(serial, 'test -d /system_root/system/apex/com.android.art && '
+                  'test ! -L /system_root/system/apex/com.android.art && '
+                  'test -f /system_root/system/apex/com.android.art/javalib/core-oj.jar')
+    current = {}
+    for item in items:
+        raw = rom.adb.shell(serial, 'sha256sum '+quote('/system_root/system/'+item['target']))
+        actual = raw.split()[0]
+        if actual not in (item['before_sha256'], item['after_sha256']):
+            raise DeviceError('Runtime trên máy khác bản nguồn đã kiểm tra; chưa ghi: '+item['target'])
+        current[item['target']] = actual
+    if all(current[item['target']] == item['after_sha256'] for item in items):
+        rom.adb.android(serial)
+        return {'status':'already-installed','runtime':manifest()['id']}
+    if any(current[item['target']] == item['after_sha256'] for item in items):
+        raise DeviceError('Hai thư viện runtime không đồng bộ. Khôi phục snapshot của lần cập nhật trước; chưa ghi thêm.')
+    rom.validate_target_path(serial,ACTIVE,allow_missing_parent=True)
+    snapshot = rom.backup(serial, mounted=True, targets=[*BINARIES, ACTIVE])
+    rom.store.mark_internal(snapshot,'engine-safety')
+    state = snapshot.with_name(snapshot.name+'.change-state.json')
+    checkpoint = {'serial':serial,'backup':str(snapshot),'operation':'runtime-install','stage':'runtime-installing'}
+    write_json(state, checkpoint)
+    entries = json.loads((snapshot/'snapshot.json').read_text(encoding='utf-8'))
+    metadata = {entry['target']:entry for entry in entries}
+    try:
+        # The disabled config is compatible with either original or patched
+        # libraries. Prove directory creation, permissions and SELinux work
+        # before replacing the first boot JAR. Profile application stays active-last.
+        rom.write_file(serial, ACTIVE, properties({'schema':'1','cpu.enabled':'false','sim.mode':'physical'}))
+        for target, data in binaries.items():
+            entry = metadata[target]
+            rom.write_file(serial, target, data, entry['metadata'], entry['label'])
+    except Exception as write_error:
+        try:rom.restore(serial, snapshot, boot=False)
+        except Exception as restore_error:
+            checkpoint.update(stage='restore-required',error=str(write_error),rollback_error=str(restore_error))
+            write_json(state,checkpoint)
+            raise DeviceError('Cập nhật engine lỗi, khôi phục chưa hoàn tất. Giữ máy ở TWRP. Snapshot: '+str(snapshot)) from restore_error
+        checkpoint['error']=str(write_error)
+        checkpoint['stage'] = 'rolled-back'; write_json(state, checkpoint)
+        raise DeviceError('Cập nhật engine đã được hoàn tác; máy còn ở TWRP. Lỗi: '+str(write_error)) from write_error
+    checkpoint['stage'] = 'runtime-boot-pending'; write_json(state, checkpoint)
+    rom.adb.android(serial)
+    for item in items:
+        target = item['target']; path = '/'+target if target.startswith('apex/') else '/system/'+target
+        actual = rom.adb.shell(serial, 'sha256sum '+quote(path)).split()[0]
+        if actual != item['after_sha256']:
+            raise DeviceError('Runtime sau boot không khớp; khôi phục snapshot: '+str(snapshot))
+    checkpoint['stage'] = 'verified'; write_json(state, checkpoint)
+    return {'snapshot':str(snapshot),'runtime':manifest()['id'],'status':'installed',
+            'physical_api_acceptance':'pending-profile-change'}
