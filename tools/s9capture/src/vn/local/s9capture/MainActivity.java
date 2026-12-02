@@ -158,10 +158,20 @@ public final class MainActivity extends Activity {
 
     private void probeBattery() {
         line("=== BATTERY sysfs probe (/sys/class/power_supply/battery) ===");
-        line("(fis = FileInputStream, raf = RandomAccessFile; null = unreadable for this app.)");
+        line("(fis = FileInputStream, raf = RandomAccessFile, nio = Files.readAllBytes; null = unreadable for this app.)");
         for (String leaf : new String[] {"cycle_count", "temp", "voltage_now", "charge_full_design"}) {
             String path = "/sys/class/power_supply/battery/" + leaf;
-            line("  " + leaf + ": fis=" + readFile(path) + " raf=" + readRandom(path));
+            line("  " + leaf + ": fis=" + readFile(path) + " raf=" + readRandom(path) + " nio=" + readNio(path));
+        }
+    }
+
+    /** java.nio.file path (API 26+): reaches UnixNativeDispatcher.open, the third core-oj hook. */
+    private static String readNio(String path) {
+        try {
+            byte[] data = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
+            return new String(data, StandardCharsets.UTF_8).trim();
+        } catch (Throwable t) {
+            return null;
         }
     }
 
