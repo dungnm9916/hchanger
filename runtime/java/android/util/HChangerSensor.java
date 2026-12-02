@@ -24,7 +24,10 @@ import sun.nio.fs.HChangerSnapshot;
  */
 public final class HChangerSensor {
     public static final int MAX_ENTRIES = 64;
-    private static final String DECIMAL = "-?[0-9]{1,9}(?:\\.[0-9]{1,10})?";
+    // Real Android sensor values span a wide range: step-counter maxRange is ~2^32
+    // (10 integer digits) and some resolutions are ~6e-8 (15+ fractional digits after
+    // BigDecimal.toPlainString). Bounds are generous but finite so parsing stays safe.
+    private static final String DECIMAL = "-?[0-9]{1,12}(?:\\.[0-9]{1,20})?";
 
     /** One sensor descriptor. Immutable; already validated. */
     public static final class Entry {
