@@ -98,6 +98,13 @@ GLES20_VERSION_HASHES = {
     **NATIVE6_SNAPSHOT_HASHES,
     'framework/framework.jar': 'efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8',
 }
+# GLES20 cohort + core-oj rebuilt by scripts/build_runtime_core.py (HChangerNio battery/thermal
+# branches). Written via TWRP and booted on SM-G960F 2026-12-02; redirect itself not yet exercised.
+BATTERY_THERMAL_CORE_CONTRACT = 'extended-exp1+shared-snapshot-native6-java-4'
+BATTERY_THERMAL_CORE_HASHES = {
+    **GLES20_VERSION_HASHES,
+    'apex/com.android.art/javalib/core-oj.jar': '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
+}
 
 
 def shared_snapshot_sets():
@@ -105,6 +112,7 @@ def shared_snapshot_sets():
     yield SHARED_SNAPSHOT_CONTRACT, {**BASE_HASHES, **SHARED_SNAPSHOT_HASHES}
     yield NATIVE6_SNAPSHOT_CONTRACT, {**BASE_HASHES, **NATIVE6_SNAPSHOT_HASHES}
     yield GLES20_VERSION_CONTRACT, {**BASE_HASHES, **GLES20_VERSION_HASHES}
+    yield BATTERY_THERMAL_CORE_CONTRACT, {**BASE_HASHES, **BATTERY_THERMAL_CORE_HASHES}
 
 
 def shared_snapshot_hashes(contract=SHARED_SNAPSHOT_CONTRACT):
@@ -121,7 +129,7 @@ def is_shared_snapshot_contract(contract):
 def shared_snapshot_native_hashes(contract):
     if not is_shared_snapshot_contract(contract):
         raise ValueError('Unknown shared snapshot contract')
-    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT) else {}
+    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT,BATTERY_THERMAL_CORE_CONTRACT) else {}
 
 
 def match_shared_snapshot_components(observed, *, restoring=()):
