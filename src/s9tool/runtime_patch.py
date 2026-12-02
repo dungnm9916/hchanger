@@ -13,6 +13,11 @@ ACTIVE = 'etc/HChangerRuntime/active.properties'
 BINARIES = ('apex/com.android.art/javalib/core-oj.jar', 'framework/framework.jar')
 CPU_FILES = tuple('etc/HChangerRuntime/'+name for name in
     ('cpuinfo','possible','present',*(f'cpu{i}-maxfreq' for i in range(32))))
+BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
+    ('cycle_count','temp','voltage_now','charge_full_design'))
+# Same 0..63 bound as payloads() (1..64 zones) and HChangerNio.thermalLeaf().
+THERMAL_FILES = tuple(f'etc/HChangerRuntime/thermal-{index}-{kind}'
+    for index in range(64) for kind in ('type','temp'))
 PINNED = {
     BINARIES[0]:('5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9',
                  '098e9c660da1ac37cbab7fc72f5eda324e109061aafff662ada68aa0956a7b1d'),

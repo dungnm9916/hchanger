@@ -16,16 +16,20 @@ from .managed_properties import TARGET as MANAGED_PROPERTIES
 CORE_TARGETS.append(MANAGED_PROPERTIES)
 from .pchanger_build import VENDOR_TARGETS
 from .legacy_codec import LEGACY_NAMES, KERNEL_FILES
-from .runtime_patch import BINARIES, CPU_FILES
+from .runtime_patch import BINARIES, CPU_FILES, BATTERY_FILES, THERMAL_FILES
 from .vulkan_engine import TARGETS as VULKAN_TARGETS
 TARGETS = CORE_TARGETS + list(VENDOR_TARGETS) + ['Utils/'+name for name in LEGACY_NAMES] + list(KERNEL_FILES.values()) + list(BINARIES) + list(CPU_FILES)
 SHARED_SNAPSHOT = 'etc/HChangerRuntime/snapshot.properties'
+# Writable when a profile emits them, but kept out of TARGETS: backup() with no
+# explicit list snapshots every TARGETS entry and must not grow by 132 names.
+PROJECTION_FILES = frozenset(BATTERY_FILES + THERMAL_FILES)
 
 
 def valid_target(name):
     if name == SHARED_SNAPSHOT:return True
     if name in VULKAN_TARGETS:return True
     if name in TARGETS:return True
+    if name in PROJECTION_FILES:return True
     if not isinstance(name,str) or not re.fullmatch(r'Utils/[A-Za-z0-9_.-]{1,128}',name):return False
     leaf=name.split('/')[-1]
     reserved={'CON','PRN','AUX','NUL',*(prefix+str(index) for prefix in ('COM','LPT') for index in range(1,10))}

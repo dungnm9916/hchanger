@@ -110,6 +110,35 @@ class RuntimePatchTests(unittest.TestCase):
         for name in ('etc/HChangerRuntime/../../build.prop','apex/other/lib.jar','etc/HChangerRuntime/cpu32-maxfreq'):
             self.assertFalse(valid_target(name),name)
 
+    def test_battery_and_thermal_projection_files_are_exactly_allowlisted(self):
+        self.assertEqual(len(runtime.BATTERY_FILES),4);self.assertEqual(len(runtime.THERMAL_FILES),128)
+        for name in (*runtime.BATTERY_FILES,*runtime.THERMAL_FILES):self.assertTrue(valid_target(name),name)
+        for name in ('etc/HChangerRuntime/thermal-64-type','etc/HChangerRuntime/thermal-01-type',
+                     'etc/HChangerRuntime/thermal--1-temp','etc/HChangerRuntime/thermal-0-mode',
+                     'etc/HChangerRuntime/thermal-0-type/../../../build.prop','etc/HChangerRuntime/battery-current_now',
+                     'etc/HChangerRuntime/battery-temp.bak','etc/HChangerRuntime/../battery-temp','etc/battery-temp'):
+            self.assertFalse(valid_target(name),name)
+
+    def test_projection_files_do_not_widen_default_backup_set(self):
+        from s9tool.rom import TARGETS
+        self.assertFalse(set(TARGETS)&(set(runtime.BATTERY_FILES)|set(runtime.THERMAL_FILES)))
+
+    def test_battery_and_max_thermal_profile_passes_backup_allowlist(self):
+        # Fixture values only; they exercise the 64-zone bound, not a real device.
+        b=lambda s: base64.b64encode(s.encode()).decode()
+        p=self.profile();ext=p['extended']
+        ext.update({'battery.enabled':'true','battery.cycleCount':'120','battery.temperatureTenths':'305',
+                    'battery.voltageMv':'4100','battery.designCapacityMah':'3000','thermal.enabled':'true',
+                    'thermal.zones':';'.join(b('zone%d'%i)+',40000' for i in range(64))})
+        profile=validate(p);data=runtime.payloads(profile)
+        self.assertEqual(sum(name.startswith('etc/HChangerRuntime/thermal-') for name in data),128)
+        self.assertTrue(set(runtime.BATTERY_FILES)<=set(data))
+        for shared in (False,True):
+            targets=targets_for(profile,shared_snapshot=shared)
+            self.assertTrue(set(data)<=set(targets))
+            # Same precondition Rom.backup() enforces before any device access.
+            self.assertEqual([name for name in targets if not valid_target(name)],[])
+
     def test_manifest_and_binaries_are_pinned(self):
         import hashlib
         for item in runtime.manifest()['files']:
