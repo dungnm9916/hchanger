@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "name": "Đã test 2026-10-14 / samsung / SM-G973F / r12sxxx",
-  "source": "https://www.deviceinfohw.ru/devices/item.php?item=112934; user-imported reference 9cfc3d86d287f8e01f8a1ec9ffa1965788e6d172c85a683292033a280d35c003; QA: manufacturer uses brand label; API/fingerprint retain source S9; not OEM authenticity certification; two collector samples verified; scope and gaps recorded in DeepTests",
+  "name": "samsung / SM-G973F / beyond1lte",
+  "source": "https://www.deviceinfohw.ru/devices/item.php?item=112934; user-imported reference 9cfc3d86d287f8e01f8a1ec9ffa1965788e6d172c85a683292033a280d35c003; HChanger compatibility correction: product/device=beyond1lte from LineageOS device codename, not stock OEM product/fingerprint; https://raw.githubusercontent.com/LineageOS/android_device_samsung_beyond1lte/c9fce8079fe9b90d2ce6b728c87e78cc79caae89/lineage_beyond1lte.mk sha256=b48160503b559b679f0ebdf1249dcaf258e7a9d0deeac913a94af06447e42c8b; board https://raw.githubusercontent.com/LineageOS/android_device_samsung_beyond1lte/c9fce8079fe9b90d2ce6b728c87e78cc79caae89/device.mk sha256=fad0ae4fe1828839418c6f8d4921ca215543fbfe5485b7dfb143589f05e4eaa3",
   "extended": {
     "hardware.bound": "true",
     "hardware.brand": "samsung",
@@ -9,7 +9,7 @@
     "install.enabled": "true",
     "step.enabled": "false",
     "gps.enabled": "true",
-    "hardware.product": "r12sxxx",
+    "hardware.product": "beyond1lte",
     "kernel.enabled": "true",
     "display.enabled": "true",
     "memory.enabled": "true",
@@ -49,21 +49,32 @@
     "revision": "17d355cf-bda9-45b5-89ee-c6c723e67c61",
     "createdMillis": "1791956261903",
     "install.firstMillis": "1791092261903",
-    "install.updateMillis": "1791785433658"
+    "install.updateMillis": "1791785433658",
+    "battery.enabled": "true",
+    "battery.designCapacityMah": "3400",
+    "battery.cycleCount": "150",
+    "battery.temperatureTenths": "300",
+    "battery.voltageMv": "3900"
   },
   "identity": {
     "model": "SM-G973F",
     "gpu.vendor": "ARM",
     "gpu.renderer": "Mali-G76 MP12",
-    "gpu.version": "OpenGL ES 3.2 v1.r32p1-01bet2-mbs2v39_0.131801e953429f661ecce1d5e1d2b3ef"
+    "gpu.version": "OpenGL ES 3.2 v1.r32p1-01bet2-mbs2v39_0.131801e953429f661ecce1d5e1d2b3ef",
+    "platform": "exynos9820"
   },
   "build": {
     "brand": "samsung",
     "manufacturer": "samsung",
     "model": "SM-G973F",
-    "product": "r12sxxx",
-    "device": "r12sxxx",
-    "fingerprint": "samsung/starltexx/starlte:10/QP1A.190711.020/G960FXXSHFUJ2:user/release-keys"
+    "product": "beyond1lte",
+    "device": "beyond1lte"
   },
-  "seed": 2026101402
+  "seed": 2026101402,
+  "model_reference": {
+    "model": "SM-G973F",
+    "board": "exynos9820",
+    "model_name": "Galaxy S10",
+    "source_sha256": "fad0ae4fe1828839418c6f8d4921ca215543fbfe5485b7dfb143589f05e4eaa3"
+  }
 }
