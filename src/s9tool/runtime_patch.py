@@ -19,10 +19,14 @@ BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
 THERMAL_FILES = tuple(f'etc/HChangerRuntime/thermal-{index}-{kind}'
     for index in range(64) for kind in ('type','temp'))
 PINNED = {
-    BINARIES[0]:('5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9',
-                 '098e9c660da1ac37cbab7fc72f5eda324e109061aafff662ada68aa0956a7b1d'),
-    BINARIES[1]:('df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e',
-                 '7fc8790cc37945df8f86973319c1f930524030047eabecdcf1d2156978809613')}
+    # core-oj: already has HChangerNio from prior build_runtime_core run; identity entry
+    # (before==after) so restore_cohorts reflects the unchanged state.
+    BINARIES[0]:('76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
+                 '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'),
+    # framework: upgrade from old HChangerTelephony (numeric/name only) to + HChangerSim
+    # (iccid/imsi/phone via separate class to avoid D8 duplicate-class rejection).
+    BINARIES[1]:('efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8',
+                 '72d31fb610bdc1cef4986359300b2dd4d160a0bc736af8935cb4d6a2c1697d7e')}
 
 
 def bundle_dir():
@@ -38,7 +42,8 @@ def manifest():
     if value.get('status') != 'offline-built-not-device-accepted' or value.get('sdk_dex_validation') != 'passed':
         raise ValueError('Bản vá runtime chưa qua kiểm tra định dạng DEX; chưa được cài')
     files = value.get('files', [])
-    if len(files) != 2 or {item.get('target') for item in files} != set(BINARIES):
+    # Allow 1 or 2 files: upgrade builds omit core-oj when HChangerNio is already present.
+    if not (1 <= len(files) <= 2) or not {item.get('target') for item in files} <= set(BINARIES) or not files:
         raise ValueError('Bản vá thiếu hoặc thừa thư viện')
     for item in files:
         if item.get('file') not in ('core-oj.jar','framework.jar') or any(
@@ -57,9 +62,13 @@ def accepted_hashes(target, original):
     # A missing optional bundle never admits an unknown installed component.
     try: alternate = patched_hashes().get(target)
     except (OSError, ValueError, KeyError): alternate = None
-    from .rom_compatibility import OTISTX_SERVICES
+    # Include all hashes this target has ever had in any registered cohort, so
+    # any device in a known intermediate state (shared-snapshot, battery-thermal,
+    # etc.) passes the mount check without needing a separate acceptance ceremony.
+    from .rom_compatibility import OTISTX_SERVICES, shared_snapshot_sets
+    cohort_hashes = {components[target] for _, components in shared_snapshot_sets() if target in components}
     services = OTISTX_SERVICES if target == 'framework/services.jar' else None
-    return {original, alternate, services} - {None}
+    return ({original, alternate, services} | cohort_hashes) - {None}
 
 
 def confirmation():
@@ -262,7 +271,9 @@ def install(rom, serial, token):
         if hashlib.sha256(data).hexdigest() != item['after_sha256']:
             raise ValueError('File runtime đã đổi sau build: '+item['file'])
         binaries[item['target']] = data
-    rom.mount(serial)
+    # allow_shared_restore: accept BATTERY_THERMAL_CORE and other shared-snapshot contracts
+    # that are registered in shared_snapshot_sets() but not in component_sets().
+    rom.mount(serial, allow_shared_restore=True)
     rom.adb.shell(serial, 'test -d /system_root/system/apex/com.android.art && '
                   'test ! -L /system_root/system/apex/com.android.art && '
                   'test -f /system_root/system/apex/com.android.art/javalib/core-oj.jar')

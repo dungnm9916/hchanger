@@ -11,8 +11,8 @@ import zipfile
 from runtime_dex import Dex, nio_prefix, sim_prefix, file_prefix
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAMEWORK = 'df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e'
-CORE = '5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9'
+FRAMEWORK = 'efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8'
+CORE = '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'
 NIO = 'Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I'
 SIM_NAMES = {'getSimOperator': 'numeric', 'getSimOperatorNumeric': 'numeric',
              'getSimOperatorNumericForPhone': 'numeric', 'getSimOperatorName': 'name',
@@ -60,9 +60,27 @@ def main():
     output = ROOT/'data/runtime'; output.mkdir(parents=True, exist_ok=True)
     staged = build/'package'; staged.mkdir(exist_ok=True)
     changes = []
-    for source, target, dexname, helper in (
-        (args.core, 'apex/com.android.art/javalib/core-oj.jar', 'classes.dex', 'sun/nio/fs/HChangerNio.class'),
-        (args.framework, 'framework/framework.jar', 'classes3.dex', 'android/util/HChangerTelephony.class')):
+    # Detect if core-oj already contains HChangerNio (e.g. installed by build_runtime_core.py).
+    # If so, skip injecting it again — D8 rejects duplicate class definitions.
+    with zipfile.ZipFile(args.core) as _cz:
+        _core_dex = Dex(_cz.read('classes.dex'))
+        _core_has_nio = any('HChangerNio' in t for t in _core_dex.types)
+    del _core_dex, _cz
+    # Detect if framework already has HChangerTelephony (prior runtime install with numeric/name only).
+    # If so, inject HChangerSim (new class name) instead to avoid D8 duplicate-class rejection,
+    # and only instrument the not-yet-patched iccid/imsi/phone TelephonyManager methods.
+    with zipfile.ZipFile(args.framework) as _fz:
+        _fw_dex = Dex(_fz.read('classes3.dex'))
+        _fw_has_telephony = any('HChangerTelephony' in t for t in _fw_dex.types)
+    del _fw_dex, _fz
+    pairs = []
+    if not _core_has_nio:
+        pairs.append((args.core, 'apex/com.android.art/javalib/core-oj.jar', 'classes.dex', 'sun/nio/fs/HChangerNio.class'))
+    if _fw_has_telephony:
+        pairs.append((args.framework, 'framework/framework.jar', 'classes3.dex', 'android/util/HChangerSim.class'))
+    else:
+        pairs.append((args.framework, 'framework/framework.jar', 'classes3.dex', 'android/util/HChangerTelephony.class'))
+    for source, target, dexname, helper in pairs:
         with zipfile.ZipFile(source) as archive:
             original = archive.read(dexname)
             original_dex = Dex(original)
@@ -85,11 +103,21 @@ def main():
                     'Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V':file_prefix(),
                     'Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V':file_prefix(True)}
             else:
-                prefixes = {method: sim_prefix(SIM_NAMES[method.split('->')[1].split('(')[0]])
-                    for method in dex.methods if method.startswith('Landroid/telephony/TelephonyManager;->')
-                    and method.split('->')[1].split('(')[0] in SIM_NAMES
-                    and method.endswith(')Ljava/lang/String;')}
-                if len(prefixes) < 10: raise ValueError('Missing telephony API targets')
+                if _fw_has_telephony:
+                    # Upgrade: numeric/name already hooked; only add iccid/imsi/phone via HChangerSim.
+                    sim_upgrade = {k: v for k, v in SIM_NAMES.items() if v in ('iccid', 'imsi', 'phone')}
+                    prefixes = {method: sim_prefix(sim_upgrade[method.split('->')[1].split('(')[0]])
+                        for method in dex.methods if method.startswith('Landroid/telephony/TelephonyManager;->')
+                        and method.split('->')[1].split('(')[0] in sim_upgrade
+                        and method.endswith(')Ljava/lang/String;')}
+                    if len(prefixes) < 3: raise ValueError('Missing telephony upgrade targets (iccid/imsi/phone)')
+                else:
+                    # Fresh: inject HChangerTelephony with all hooks.
+                    prefixes = {method: sim_prefix(SIM_NAMES[method.split('->')[1].split('(')[0]])
+                        for method in dex.methods if method.startswith('Landroid/telephony/TelephonyManager;->')
+                        and method.split('->')[1].split('(')[0] in SIM_NAMES
+                        and method.endswith(')Ljava/lang/String;')}
+                    if len(prefixes) < 10: raise ValueError('Missing telephony API targets')
             instrumented, touched = dex.instrument(prefixes)
             intermediate = build/('core-instrumented.dex' if source == args.core else 'framework-instrumented.dex')
             intermediate.write_bytes(instrumented)
@@ -108,7 +136,13 @@ def main():
                 code = code_by_name[method]
                 if final.u16(code+16) & 255 not in (0x71,0x77): raise ValueError('Missing entry invocation: '+method)
                 called = final.methods[final.u16(code+18)]
-                if ('HChangerNio;->redirect' if source == args.core else 'HChangerTelephony;->') not in called:
+                if source == args.core:
+                    expected_hook = 'HChangerNio;->redirect'
+                elif _fw_has_telephony:
+                    expected_hook = 'HChangerSim;->'
+                else:
+                    expected_hook = 'HChangerTelephony;->'
+                if expected_hook not in called:
                     raise ValueError('Wrong hook target: '+method)
             filename = 'core-oj.jar' if source == args.core else 'framework.jar'
             buffer = io.BytesIO()

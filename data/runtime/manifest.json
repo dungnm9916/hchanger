@@ -7,46 +7,34 @@
   "flattened_art_required": true,
   "files": [
     {
-      "target": "apex/com.android.art/javalib/core-oj.jar",
-      "file": "core-oj.jar",
-      "before_sha256": "5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9",
-      "after_sha256": "098e9c660da1ac37cbab7fc72f5eda324e109061aafff662ada68aa0956a7b1d",
-      "methods": [
-        "Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V",
-        "Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V",
-        "Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I"
-      ],
-      "hidden_api_members_preserved": 45481
-    },
-    {
       "target": "framework/framework.jar",
       "file": "framework.jar",
-      "before_sha256": "df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e",
-      "after_sha256": "7fc8790cc37945df8f86973319c1f930524030047eabecdcf1d2156978809613",
+      "before_sha256": "efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8",
+      "after_sha256": "72d31fb610bdc1cef4986359300b2dd4d160a0bc736af8935cb4d6a2c1697d7e",
       "methods": [
-        "Landroid/telephony/TelephonyManager;->getNetworkOperator()Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getNetworkOperator(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getNetworkOperatorForPhone(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getNetworkOperatorName()Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getNetworkOperatorName(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperator()Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperator(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorName()Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorName(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorNameForPhone(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorNumeric()Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorNumeric(I)Ljava/lang/String;",
-        "Landroid/telephony/TelephonyManager;->getSimOperatorNumericForPhone(I)Ljava/lang/String;"
+        "Landroid/telephony/TelephonyManager;->getLine1Number()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getLine1Number(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimSerialNumber()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSimSerialNumber(I)Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSubscriberId()Ljava/lang/String;",
+        "Landroid/telephony/TelephonyManager;->getSubscriberId(I)Ljava/lang/String;"
       ],
-      "hidden_api_members_preserved": 87155
+      "hidden_api_members_preserved": 87160
     }
   ],
   "source_sha256": {
-    "runtime/java/android/util/HChangerTelephony.java": "d27b315c08591937aff887922708628d1beafb5344d88a6f73608db8335a9d6e",
-    "runtime/java/sun/nio/fs/HChangerNio.java": "b2748832c9cbbbfa5ba22e9e8c2b0f94ea613853ab7375625ee28945d3c67ecc",
+    "runtime/java/android/util/HChangerCamera.java": "5da79090c078ed9e8d9c926717a75bc8dd96b9943cc7d50692b4366dfc94051c",
+    "runtime/java/android/util/HChangerSensor.java": "c487585c5868498e31fa6d50a4b9dd3483b8e176f744bcd5da6364bea2dc979d",
+    "runtime/java/android/util/HChangerSim.java": "7ae92a6e91426121fa1e517e9b317173d42815af1a54d5325aba708ca78c6da4",
+    "runtime/java/android/util/HChangerTelephony.java": "f33edb51601ae0269ef3eed0a8c4c7d15dc428bec197f5687df9a18368fe665a",
+    "runtime/java/android/util/HChangerWifi.java": "13dc1660a0abf6e4336cb9135362a4989fe3492ea09f01e31e089d15d3288bf0",
+    "runtime/java/sun/nio/fs/HChangerNio.java": "880966aef40a5b5b37bb9e1f0e9d86e09ebf2b7be7fd490a4845468b273d936b",
+    "runtime/java/sun/nio/fs/HChangerSnapshot.java": "52840b00fba7a88a1b7a785ae749e0f1237469ef06fd11b913cbdb8bb8d85473",
     "runtime/stubs/sun/nio/fs/UnixFileSystem.java": "9a1f36aa3e88d1e038122a2606ac61c9e6cb06d575d4bada729e478d4668de11",
     "runtime/stubs/sun/nio/fs/UnixPath.java": "5ee792ea20df0081c4b3dad1d95291798ce8a548ad0ba89deba482dc155865b8",
     "runtime/tests/android/os/Process.java": "17bffe20e77e26a465640ddb7b0d30841e181fb6df6d392f45f1be157f061fd5",
-    "runtime/tests/vn/local/runtimeqa/RuntimeHelpersTest.java": "0d7301103beac648170278baf31fd830846658a841ab965604ad72a6eaed636c"
+    "runtime/tests/sun/nio/fs/HChangerSnapshot20261029Test.java": "978bec61049d29e9e48aedd80f21333829cbca3520f9a3138eb1887d792c651f",
+    "runtime/tests/sun/nio/fs/SnapshotRuntimeHelpers20261029Test.java": "7f586b2cf333f9bf9ea53beaf7f24a38349ad36f951327cfceac2d07fe884177",
+    "runtime/tests/vn/local/runtimeqa/RuntimeHelpersTest.java": "8111ba8b991a2c60bfcb1602e42f653a8989883fa4040f3eac5cae28fe1d7b0b"
   }
 }

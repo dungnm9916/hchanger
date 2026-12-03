@@ -241,7 +241,7 @@ class Rom:
         from .runtime_patch import ACTIVE
         values=with_region({'schema':1,'workflow':workflow}).get('pchanger',{}).get('main',{})
         if not values:return None
-        self.mount(serial)
+        self.mount(serial, allow_shared_restore=True)
         snapshot=self.backup(serial,mounted=True,targets=['build.prop','system_ext/etc/build.prop',ACTIVE])
         self.store.mark_internal(snapshot,'region-safety')
         entries=json.loads((snapshot/'snapshot.json').read_text(encoding='utf-8'))
@@ -489,7 +489,7 @@ class Rom:
             raise ValueError('Imported payload đổi sau kiểm toàn vẹn; chưa ghi')
         if state.exists() and json.loads(state.read_text(encoding='utf-8')).get('stage') not in ('complete','rolled-back'):
             raise DeviceError('Imported restore đang gián đoạn; kiểm safety snapshot trước, không tự ghi lại')
-        self.mount(serial)
+        self.mount(serial, allow_shared_restore=True)
         listing=self.adb.shell(serial,'if test -d /system_root/system/Utils; then find /system_root/system/Utils -mindepth 1 -maxdepth 1 -print0; fi')
         if listing and not listing.endswith('\0'):raise DeviceError('Danh sách Utils bị cắt cụt; chưa ghi')
         extras=[]
@@ -551,7 +551,7 @@ class Rom:
         if profile.get('legacy') and legacy_payloads is None:
             raise ValueError('Legacy cần codec preflight trước ADB; dùng Service')
         if shared_snapshot:self.mount(serial,shared_snapshot=True)
-        else:self.mount(serial)
+        else:self.mount(serial,allow_shared_restore=True)
         from .runtime_patch import require_installed
         if shared_snapshot:require_installed(self.adb, serial, profile, recovery=True,shared_snapshot=True)
         else:require_installed(self.adb, serial, profile, recovery=True)

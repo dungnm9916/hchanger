@@ -105,6 +105,13 @@ BATTERY_THERMAL_CORE_HASHES = {
     **GLES20_VERSION_HASHES,
     'apex/com.android.art/javalib/core-oj.jar': '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
 }
+# BATTERY_THERMAL_CORE + iccid/imsi/phone hooks via HChangerSim injected into framework.jar.
+# Built 2026-12-03 by build_runtime_patch.py upgrade path; installed on SM-G960F 1cc846eb12037ece.
+HIM_UPGRADE_CONTRACT = 'extended-exp1+shared-snapshot-native6-java-5'
+HIM_UPGRADE_HASHES = {
+    **BATTERY_THERMAL_CORE_HASHES,
+    'framework/framework.jar': '72d31fb610bdc1cef4986359300b2dd4d160a0bc736af8935cb4d6a2c1697d7e',
+}
 
 
 def shared_snapshot_sets():
@@ -113,6 +120,7 @@ def shared_snapshot_sets():
     yield NATIVE6_SNAPSHOT_CONTRACT, {**BASE_HASHES, **NATIVE6_SNAPSHOT_HASHES}
     yield GLES20_VERSION_CONTRACT, {**BASE_HASHES, **GLES20_VERSION_HASHES}
     yield BATTERY_THERMAL_CORE_CONTRACT, {**BASE_HASHES, **BATTERY_THERMAL_CORE_HASHES}
+    yield HIM_UPGRADE_CONTRACT, {**BASE_HASHES, **HIM_UPGRADE_HASHES}
 
 
 def shared_snapshot_hashes(contract=SHARED_SNAPSHOT_CONTRACT):
@@ -129,7 +137,7 @@ def is_shared_snapshot_contract(contract):
 def shared_snapshot_native_hashes(contract):
     if not is_shared_snapshot_contract(contract):
         raise ValueError('Unknown shared snapshot contract')
-    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT,BATTERY_THERMAL_CORE_CONTRACT) else {}
+    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT,BATTERY_THERMAL_CORE_CONTRACT,HIM_UPGRADE_CONTRACT) else {}
 
 
 def match_shared_snapshot_components(observed, *, restoring=()):
