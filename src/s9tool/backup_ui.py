@@ -91,6 +91,10 @@ def confirmation(action,serials,payload,backup_root):
             config=validate_cleanup(payload['restore_cleanup'])
             lines+=['Xóa dữ liệu bổ sung trước Restore: '+(', '.join(config.get('packages',[])) or 'không có'),
                     'Gỡ app sau khi Android khởi động: '+(', '.join(config.get('uninstall',[])) or 'không có')]
+    elif expected=='profile' and payload.get('undo_change'):
+        lines+=['HOÀN TÁC CHANGE lúc '+str(record.get('created','không rõ'))+': ghi lại các tệp trước Change và xóa tệp Change đã tạo (gồm battery/thermal).',
+                'Chỉ ghi khi máy còn đúng nội dung Change đó (SHA-256 từng tệp); nếu khác, dừng trước khi ghi.',
+                'Không khôi phục dữ liệu app, tài khoản, ảnh hoặc dữ liệu đã Format.']
     elif expected=='profile':lines+=['CHỈ KHÔI PHỤC INFO: thay thông tin máy bằng hồ sơ đã lưu. Không khôi phục dữ liệu app, tài khoản, ảnh hoặc dữ liệu đã Format.','Tool tạo snapshot an toàn trước khi thay hồ sơ.']
     elif expected=='apps':
         names=[m['package'] for m in record.get('apps',[])]

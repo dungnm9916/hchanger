@@ -231,6 +231,7 @@ def build_ui(w):
         'Bỏ chọn không tự bật tiếng lại. Rung từ bootloader/TWRP không thuộc cài đặt này.')
     w.quiet_change.triggered.connect(w.save_quiet_preference)
     options.addAction('Khôi phục âm và rung trước Change',lambda:w.enqueue('quiet-restore'))
+    options.addAction('Hoàn tác Change gần nhất',w.undo_last_change)
     options.addAction('Hoàn tất thiết lập sau boot',lambda:w.run_now('post-boot'))
     options.addSeparator()
     minimize=button('—',w.showMinimized);minimize.setParent(header);minimize.setFixedSize(34,30);minimize.setProperty('role','windowControl')

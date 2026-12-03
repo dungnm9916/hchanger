@@ -281,7 +281,16 @@ class Service:
                 self.adb.android(serial)
                 return result
             if job.action == 'profile-restore':
-                result = self.rom.restore(serial, p['folder'],**({'shared_snapshot':True} if p.get('shared_snapshot') is True else {}))
+                options={'shared_snapshot':True} if p.get('shared_snapshot') is True else {}
+                if p.get('undo_change') is True:
+                    # Re-select under the device lease: the GUI choice may be stale.
+                    from .change_state import undo_candidate, undo_expectation
+                    folder,state=undo_candidate(self.store.root/serial)
+                    if folder.resolve()!=Path(p['folder']).resolve():
+                        raise ValueError('Change gần nhất đã thay đổi; mở lại Hoàn tác Change')
+                    options['expect_current']=undo_expectation(state)
+                    if state.get('shared_snapshot') is True:options['shared_snapshot']=True
+                result = self.rom.restore(serial, p['folder'],**options)
                 state_file = Path(p['folder']).with_name(Path(p['folder']).name+'.change-state.json')
                 if state_file.exists():
                     write_json(state_file, {'serial': serial, 'backup': str(p['folder']), 'stage': 'restored'})

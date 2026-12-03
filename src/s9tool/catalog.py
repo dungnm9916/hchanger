@@ -18,7 +18,12 @@ def merge_catalog(primary,extra,*,prefer_extra=False):
         return (p.get('model_reference',{}).get('board') or p.get('identity',{}).get('platform'),
                 p.get('identity',{}).get('gpu.vendor'),p.get('identity',{}).get('gpu.renderer'))
     for p in [*primary,*extra]:
-        group=key(p);positions=indexed.get(group,[])
+        group=key(p)
+        if not any(group):
+            # Keep-identity profiles (no brand/model/product) name no device, so
+            # they never duplicate one another; each stays a separate entry.
+            result.append(p);continue
+        positions=indexed.get(group,[])
         same=[(i,result[i]) for i in positions]
         if not same:
             indexed[group]=[len(result)];result.append(p);continue

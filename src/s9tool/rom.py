@@ -313,8 +313,10 @@ class Rom:
                        f"test $(sha256sum {quote(remote)} | cut -d' ' -f1) = {expected}; "
                        f"test \"$(toybox stat -c '%u %g %a' {quote(remote)})\" = {quote(metadata)}")
 
-    def restore(self, serial, folder, boot=True, track=True, *, shared_snapshot=False):
+    def restore(self, serial, folder, boot=True, track=True, *, shared_snapshot=False, expect_current=None):
         if type(shared_snapshot) is not bool:raise ValueError('Explicit snapshot mode boolean required')
+        if expect_current is not None and (not isinstance(expect_current,dict) or not expect_current):
+            raise ValueError('Kỳ vọng hoàn tác phải là danh sách tệp không rỗng')
         record = self.store.load(folder, serial, "profile")
         if json.loads((Path(folder)/'snapshot.json').read_text(encoding='utf-8')) != record['targets']:
             raise ValueError('Snapshot metadata không khớp manifest')
@@ -383,6 +385,22 @@ class Rom:
             conversion='GENERATED_FROM_VERIFIED_LEGACY_CONFIGS'
         if any(name.startswith('vendor/') for name in names):
             self.mount_vendor(serial)
+        if expect_current is not None:
+            # Undo of a Change: refuse before any write unless the device still holds
+            # exactly what that Change wrote (sha256) and lacks what it removed (None).
+            for name,digest in expect_current.items():
+                if not valid_target(name):raise ValueError('Target hoàn tác không hợp lệ: '+name)
+                remote=quote(remote_target(name))
+                if digest is None:
+                    present=self.adb.shell(serial,'if test -e '+remote+' || test -L '+remote+'; then echo yes; fi')=='yes'
+                    if present:raise DeviceError('Máy đã khác Change này (tệp đã xóa nay có lại); chưa ghi: '+name)
+                    continue
+                if not re.fullmatch('[0-9a-f]{64}',digest):raise ValueError('Hash hoàn tác không hợp lệ: '+name)
+                try:self.adb.shell(serial,'test "$(sha256sum '+remote+' | cut -d\' \' -f1)" = '+quote(digest))
+                except DeviceError as exc:
+                    from .adb import InfrastructureError
+                    if isinstance(exc,InfrastructureError):raise
+                    raise DeviceError('Máy đã khác Change này; chưa ghi: '+name) from None
         # Restore-state is outside backup manifest integrity; use a sibling file.
         checkpoint = Path(folder).with_name(Path(folder).name + ".restore-state.json")
         write_json(checkpoint, {"serial": serial, "stage": "restoring"})
@@ -548,6 +566,16 @@ class Rom:
                 self.adb.shell(serial,'test -f '+quote(remote)+' && test ! -L '+quote(remote))
                 reset_targets.append(name)
                 if name not in plan['targets']:plan['targets'].append(name)
+        # Projection files are only written when a profile emits them; one left by an
+        # earlier Change would otherwise stay on /system. Snapshot it, then remove it.
+        # Only the shared-snapshot core-oj (HChangerNio) consumes these files.
+        stale_projection=[]
+        runtime_dir=remote_target(SHARED_SNAPSHOT).rsplit('/',1)[0]
+        listing=self.adb.shell(serial,'if test -d '+quote(runtime_dir)+'; then find '+quote(runtime_dir)+' -mindepth 1 -maxdepth 1 -print0; fi') if shared_snapshot else ''
+        for remote in listing.split('\0'):
+            name=remote.strip().removeprefix('/system_root/system/')
+            if name in PROJECTION_FILES and name not in plan['targets'] and name not in stale_projection:
+                stale_projection.append(name);plan['targets'].append(name)
         if shared_snapshot:backup = self.backup(serial, mounted=True, targets=plan['targets'],shared_snapshot=True)
         else:backup = self.backup(serial, mounted=True, targets=plan['targets'])
         self.store.mark_internal(backup,'change-snapshot')
@@ -615,6 +643,7 @@ class Rom:
             profile.get('extended',{}).get('kernel.enabled')=='false' and not profile.get('legacy',{}).get('kernel')):
             requested_kernel={KERNEL_FILES[name] for name in profile.get('legacy',{}).get('kernel',{})}
             clear_managed.extend(name for name in KERNEL_FILES.values() if name not in requested_kernel)
+        clear_managed.extend(name for name in stale_projection if name not in payloads)
         unmatched={}
         for group in ('main','vendor'):
             absent=set(config.get(group,{}))-matches[group]

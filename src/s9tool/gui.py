@@ -1350,7 +1350,18 @@ class Window(QMainWindow):
         return choose_profile(base,models,self.regions,brand=self.random_brand.isChecked(),model=self.random_model_choice.isChecked(),
             country=self.random_country.isChecked(),sim=self.random_sim.isChecked(),region_code=region['code'] if region else None)
 
-    def enqueue(self, action, folder=None):
+    def undo_last_change(self):
+        try:
+            if self.guard_busy(pending=True):return
+            serials=self.selected()
+            if len(serials)!=1:raise ValueError('Chọn đúng một máy để hoàn tác Change')
+            from .change_state import undo_candidate
+            folder,_=undo_candidate(Path(self.backup_root.text())/self.physical_serial(serials[0]))
+        except Exception as exc:
+            self.failure(exc);return
+        self.enqueue('profile-restore',str(folder),undo_change=True)
+
+    def enqueue(self, action, folder=None, *, undo_change=False):
         try:
             if self.guard_busy():return
             serials = self.selected()
@@ -1363,6 +1374,9 @@ class Window(QMainWindow):
                         return
             payload = {'packages': [p.strip() for p in self.packages.toPlainText().splitlines() if p.strip()],
                        'partitions': self.partitions.text().split(), 'folder': folder, 'apk': getattr(self,'pending_apk',None),'package':getattr(self,'pending_package',None)}
+            if undo_change:
+                if action!='profile-restore':raise ValueError('Hoàn tác chỉ dành cho Change hồ sơ')
+                payload['undo_change']=True
             if action.endswith('-restore') or action in ('session-resume','session-undo','apps-rollback','apps-verify','partitions-verify','install-backup-apk'):
                 if len(serials)!=1:raise ValueError('Chọn đúng một máy nguồn để khôi phục/kiểm tra backup')
             if action=='backup-change':
