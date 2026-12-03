@@ -48,7 +48,12 @@
     "revision": "f8e26cd9-fa9a-421d-9df2-2786ff8e4daa",
     "createdMillis": "1791956261903",
     "install.firstMillis": "1790487461903",
-    "install.updateMillis": "1791233809388"
+    "install.updateMillis": "1791233809388",
+    "battery.enabled": "true",
+    "battery.designCapacityMah": "3000",
+    "battery.cycleCount": "150",
+    "battery.temperatureTenths": "300",
+    "battery.voltageMv": "3900"
   },
   "identity": {
     "model": "SM-G960F",
@@ -60,7 +65,7 @@
     "manufacturer": "samsung",
     "model": "SM-G960F",
     "product": "starltexx",
-    "device": "starltexx",
+    "device": "starlte",
     "fingerprint": "samsung/starltexx/starlte:10/QP1A.190711.020/G960FXXSHFUJ2:user/release-keys"
   },
   "seed": 2026101401

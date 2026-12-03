@@ -34,10 +34,11 @@ def apply(ext,rng,now):
         design=int(ext.get('battery.designCapacityMah','3500'))
         cycle=int(ext.get('battery.cycleCount','100'))
         # Drift cycle count ±20% each randomize, bounded to plausible wear range.
-        new_cycle=max(0,min(5000,cycle+rng.randint(-cycle//5-1,max(1,cycle//5))))
+        # Cycle count 50–400: realistic wear range per hướng dẫn PHẦN 5 C9.
+        new_cycle=max(50,min(400,cycle+rng.randint(-cycle//5-1,max(1,cycle//5))))
         # Temperature 28–36 °C expressed as tenths (280–360).
         temp=int(ext.get('battery.temperatureTenths','300'))
-        new_temp=max(200,min(400,temp+rng.randint(-15,15)))
+        new_temp=max(280,min(360,temp+rng.randint(-15,15)))
         ext.update({
             'battery.designCapacityMah':str(design),
             'battery.cycleCount':str(new_cycle),
