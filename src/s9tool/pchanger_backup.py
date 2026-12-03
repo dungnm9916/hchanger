@@ -110,14 +110,20 @@ def _scan_file(path,output=None):
         # profile contract instead, without pretending it proves hardware/ABI.
         copies=('Utils/PchangerExtra.properties','etc/PchangerExtra.properties')
         if not all(name in targets for name in copies):
-            raise ValueError('Backup thiếu metadata ROM và hai bản profile Extended; chưa nhập')
-        with tarfile.open(path,'r:*') as archive:
-            primary=archive.extractfile(aliases[copies[0].casefold()]).read(MAX_PROFILE_FILE+1)
-            protected=archive.extractfile(aliases[copies[1].casefold()]).read(MAX_PROFILE_FILE+1)
-        schemas=re.findall(rb'(?m)^[ \t]*schema[ \t]*[=:][ \t]*([^\r\n]*)',primary)
-        if primary!=protected or schemas!=[b'1']:
-            raise ValueError('Hai bản profile Extended không đồng bộ hoặc schema không hợp lệ; chưa nhập')
-        evidence='api32-matching-extended-profiles; source-ROM-unverified'
+            # OtisTX backup: no elixir branding AND no HChanger Extended profiles.
+            # Fall back to ro.build.fingerprint starlte/starltexx lineage evidence.
+            fp=fields.get('ro.build.fingerprint','')
+            if not re.search(r'\bstarlte(?:xx)?\b',fp,re.I):
+                raise ValueError('Backup thiếu metadata ROM và fingerprint S9 starlte; chưa nhập')
+            evidence='api32-starlte-fingerprint-only; source-ROM-unverified'
+        else:
+            with tarfile.open(path,'r:*') as archive:
+                primary=archive.extractfile(aliases[copies[0].casefold()]).read(MAX_PROFILE_FILE+1)
+                protected=archive.extractfile(aliases[copies[1].casefold()]).read(MAX_PROFILE_FILE+1)
+            schemas=re.findall(rb'(?m)^[ \t]*schema[ \t]*[=:][ \t]*([^\r\n]*)',primary)
+            if primary!=protected or schemas!=[b'1']:
+                raise ValueError('Hai bản profile Extended không đồng bộ hoặc schema không hợp lệ; chưa nhập')
+            evidence='api32-matching-extended-profiles; source-ROM-unverified'
     elif not elixir.startswith('2.0'):
         raise ValueError('Metadata ROM nguồn khác Elixir 2.0; chưa nhập')
     serial=fields.get('ro.boot.serialno2')
