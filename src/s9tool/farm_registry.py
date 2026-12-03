@@ -20,13 +20,15 @@ from pathlib import Path
 
 from .ids import generate as _generate_ids, validate as _validate_ids
 
-# Thứ tự cột CSV đúng theo hướng dẫn Phần 6.2.
-FIELDS = ('imei1', 'imei2', 'serial', 'android_id', 'gsf_id', 'gaid', 'mac_wifi', 'mac_bt')
+# Thứ tự cột CSV đúng theo hướng dẫn Phần 6.2 + SIM identity fields.
+FIELDS = ('imei1', 'imei2', 'serial', 'android_id', 'gsf_id', 'gaid', 'mac_wifi', 'mac_bt',
+          'iccid', 'imsi', 'phone')
 COLUMNS = ('profile_id',) + FIELDS
 NAMESPACE = {
     'imei1': 'imei', 'imei2': 'imei',
     'mac_wifi': 'mac', 'mac_bt': 'mac',
     'serial': 'serial', 'android_id': 'android_id', 'gsf_id': 'gsf_id', 'gaid': 'gaid',
+    'iccid': 'iccid', 'imsi': 'imsi', 'phone': 'phone',
 }
 
 
@@ -59,8 +61,16 @@ class FarmRegistry:
             reader = csv.DictReader(f)
             if reader.fieldnames is None:
                 return
-            if list(reader.fieldnames) != list(COLUMNS):
-                raise ValueError('CSV registry sai cột; cần: ' + ','.join(COLUMNS))
+            # Allow old CSV without SIM columns (iccid/imsi/phone); they load as empty string.
+            known = set(reader.fieldnames or [])
+            legacy_columns = [c for c in COLUMNS if c not in known]
+            required_legacy = [c for c in ('profile_id', 'imei1', 'imei2', 'serial',
+                                            'android_id', 'gsf_id', 'gaid', 'mac_wifi', 'mac_bt')
+                               if c not in known]
+            if required_legacy:
+                raise ValueError('CSV registry thiếu cột bắt buộc: ' + ','.join(required_legacy))
+            if legacy_columns:
+                pass  # old CSV without SIM fields; new fields fill as empty
             for line in reader:
                 pid = (line.get('profile_id') or '').strip()
                 if not pid:
@@ -100,8 +110,8 @@ class FarmRegistry:
         profile_id = str(profile_id).strip()
         if not profile_id or any(c in profile_id for c in '\r\n'):
             raise ValueError('profile_id không hợp lệ')
-        row = {field: ids[field] for field in FIELDS}  # KeyError nếu thiếu field bắt buộc
-        _validate_ids(dict(row))  # định dạng + imei1≠imei2, mac_wifi≠mac_bt
+        row = {field: ids.get(field, '') for field in FIELDS}
+        _validate_ids({k: v for k, v in row.items() if v})  # định dạng + imei1≠imei2, mac_wifi≠mac_bt
         collisions = self.conflicts(profile_id, row)
         if collisions:
             raise FarmCollision(profile_id, collisions)
@@ -109,10 +119,10 @@ class FarmRegistry:
         self._save()
         return row
 
-    def generate_unique(self, tac, profile_id, attempts=64):
-        """Sinh bộ ids không trùng farm rồi đăng ký. tac là 8 số của model giả."""
+    def generate_unique(self, tac, profile_id, mcc_mnc='45201', attempts=64):
+        """Sinh bộ ids không trùng farm rồi đăng ký. tac là 8 số; mcc_mnc là MCC+MNC nhà mạng."""
         for _ in range(attempts):
-            ids = _generate_ids(tac)
+            ids = _generate_ids(tac, mcc_mnc)
             if not self.conflicts(profile_id, ids):
                 self.register(profile_id, ids)
                 return ids

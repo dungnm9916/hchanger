@@ -84,6 +84,14 @@ def payloads(profile):
     config = {'schema':'1','cpu.enabled':ext.get('cpu.enabled','false'),'sim.mode':sim_mode(profile)}
     if config['sim.mode'] == 'virtual':
         config.update({key:identity[key] for key in ('operator.numeric','operator.name')})
+        # Optional SIM identity fields from the ids block (ICCID/IMSI/phone).
+        # Served by the SIM hook in active.properties when present; no-op if the
+        # installed ROM build does not read these keys.
+        ids = profile.get('ids', {})
+        for sim_key in ('iccid', 'imsi', 'phone'):
+            value = ids.get(sim_key)
+            if value:
+                config['sim.' + sim_key] = value
     result = {}
     if config['cpu.enabled'] == 'true':
         cores = int(ext['cpu.coreCount']); identities = ext['cpu.identities'].split(',')

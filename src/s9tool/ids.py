@@ -21,6 +21,27 @@ SAMSUNG_BT_OUIS = (
     "A0:82:1F", "E8:50:8B",
 )
 
+# ICCID prefix map: operator.numeric (5-6 digit MCC+MNC) → known issuer prefix.
+# Format: 89 (ITU-T IIN) + country + issuer digits.
+_ICCID_PREFIX = {
+    '45201': '8984001',  # Viettel Vietnam
+    '45202': '8984002',  # Mobifone Vietnam
+    '45204': '8984004',  # Vinaphone Vietnam
+    '45205': '8984005',  # Vietnamobile
+    '45258': '8984258',  # Reddi (MNC 58)
+}
+_ICCID_FALLBACK = '89840'  # generic Vietnam prefix when MNC not in map
+
+# Vietnamese mobile number prefixes for E.164 (without leading 0).
+# Source: VNPT/MIC allocation table.
+_VN_MOBILE_E164 = (
+    '32','33','34','35','36','37','38','39',
+    '56','58',
+    '70','77','78','79',
+    '81','82','83','84','85','86','89',
+    '90','91','92','93','94','95','96','97','98','99',
+)
+
 _VN_SSIDS = (
     "Viettel Telecom", "VNA-2.4G", "TP-LINK_2.4G", "FPT Telecom",
     "Mobifone-5G", "VNPT-Wi-Fi", "FPT_HN1234", "CMC_Telecom",
@@ -109,6 +130,28 @@ def gen_mac(ouis: tuple = SAMSUNG_WIFI_OUIS) -> str:
     return f'{oui}:{tail}'
 
 
+def gen_iccid(mcc_mnc: str = '45201') -> str:
+    """20-digit ICCID (ITU-T E.118). Prefix derived from MCC+MNC."""
+    prefix = _ICCID_PREFIX.get(mcc_mnc[:5], _ICCID_FALLBACK + mcc_mnc[3:5] if len(mcc_mnc) >= 5 else _ICCID_FALLBACK)
+    tail = 20 - len(prefix)
+    return prefix + ''.join(str(secrets.randbelow(10)) for _ in range(tail))
+
+
+def gen_imsi(mcc_mnc: str) -> str:
+    """15-digit IMSI = MCC(3) + MNC(2–3) + MSIN(variable)."""
+    if not re.fullmatch(r'[0-9]{5,6}', mcc_mnc):
+        raise ValueError('mcc_mnc phải là 5–6 chữ số')
+    msin_len = 15 - len(mcc_mnc)
+    return mcc_mnc + ''.join(str(secrets.randbelow(10)) for _ in range(msin_len))
+
+
+def gen_phone_vn() -> str:
+    """Vietnamese mobile number in E.164 (+84 + 9 digits)."""
+    prefix = secrets.choice(_VN_MOBILE_E164)
+    tail = ''.join(str(secrets.randbelow(10)) for _ in range(7))
+    return '+84' + prefix + tail
+
+
 def gen_bssid_list(n: int = 6) -> list:
     """n plausible Wi-Fi scan entries. First entry is strongest (home AP).
 
@@ -137,8 +180,8 @@ def gen_bssid_list(n: int = 6) -> list:
     return out
 
 
-def generate(tac: str) -> dict:
-    """Full ids dict for one profile. tac is the 8-digit TAC for this model."""
+def generate(tac: str, mcc_mnc: str = '45201') -> dict:
+    """Full ids dict for one profile. tac is the 8-digit TAC; mcc_mnc is the operator (default Viettel VN)."""
     imei1 = gen_imei(tac)
     imei2 = imei1
     while imei2 == imei1:
@@ -158,6 +201,9 @@ def generate(tac: str) -> dict:
         'mac_wifi': mac_wifi,
         'mac_bt': mac_bt,
         'bssid_list': json.dumps(gen_bssid_list(n), ensure_ascii=False),
+        'iccid': gen_iccid(mcc_mnc),
+        'imsi': gen_imsi(mcc_mnc),
+        'phone': gen_phone_vn(),
     }
 
 
@@ -186,7 +232,8 @@ def validate(ids: dict) -> dict:
     if not isinstance(ids, dict):
         raise ValueError('ids phải là object')
     allowed = {'imei1', 'imei2', 'serial', 'android_id', 'gsf_id',
-               'gaid', 'mac_wifi', 'mac_bt', 'bssid_list'}
+               'gaid', 'mac_wifi', 'mac_bt', 'bssid_list',
+               'iccid', 'imsi', 'phone'}
     unknown = set(ids) - allowed
     if unknown:
         raise ValueError('ids có trường chưa hỗ trợ: ' + ', '.join(sorted(unknown)))
@@ -215,6 +262,15 @@ def validate(ids: dict) -> dict:
             raise ValueError(f'ids.{key} phải là MAC uppercase XX:XX:XX:XX:XX:XX')
     if 'mac_wifi' in ids and 'mac_bt' in ids and ids['mac_wifi'] == ids['mac_bt']:
         raise ValueError('ids.mac_wifi và ids.mac_bt phải khác nhau')
+    if 'iccid' in ids:
+        if not re.fullmatch(r'89[0-9]{16,18}', ids['iccid']):
+            raise ValueError('ids.iccid phải là 18–20 chữ số bắt đầu bằng 89 (ITU-T E.118)')
+    if 'imsi' in ids:
+        if not re.fullmatch(r'[0-9]{15}', ids['imsi']):
+            raise ValueError('ids.imsi phải là 15 chữ số (MCC+MNC+MSIN)')
+    if 'phone' in ids:
+        if not re.fullmatch(r'\+[1-9][0-9]{6,14}', ids['phone']):
+            raise ValueError('ids.phone phải là E.164 (ví dụ +84901234567, 8–16 ký tự)')
     if 'bssid_list' in ids:
         try:
             entries = json.loads(ids['bssid_list'])

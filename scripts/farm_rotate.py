@@ -97,11 +97,12 @@ def rotate_one(assignment: dict, registry: FarmRegistry, adb_default: str,
     profile = load_profile(profile_path)
     profile = randomize(profile)
 
+    mcc_mnc = profile.get('identity', {}).get('operator.numeric', '45201')
     ids_existed = profile_id in registry.rows
     if ids_existed:
         ids_core = dict(registry.rows[profile_id])
     else:
-        ids_core = dict(registry.generate_unique(tac, profile_id))
+        ids_core = dict(registry.generate_unique(tac, profile_id, mcc_mnc=mcc_mnc))
 
     ids_full = _fresh_bssid(ids_core)
     validate_ids(ids_full)
