@@ -24,11 +24,36 @@ SAMSUNG_BT_OUIS = (
 _VN_SSIDS = (
     "Viettel Telecom", "VNA-2.4G", "TP-LINK_2.4G", "FPT Telecom",
     "Mobifone-5G", "VNPT-Wi-Fi", "FPT_HN1234", "CMC_Telecom",
-    "VietTel-Home", "WIFI-QUANCAFE",
+    "VietTel-Home", "WIFI-QUANCAFE", "Nha_Hang_ABC", "TP-Link_5G",
+    "Nha_Toi_123", "HomeWifi", "FPT_SG", "VNPT_Fiber",
+    "MobiWiFi", "Gia_Dinh", "WIFI_KHACH", "NHAXACH_123",
 )
+
+# OUIs của router/AP (TP-Link, Asus, Huawei, Tenda, D-Link, Netgear, Xiaomi router).
+# KHÔNG dùng OUI Samsung phone ở đây — BSSID là MAC của AP xung quanh, không phải MAC điện thoại.
 _VN_BSSID_OUIS = (
-    "B4:EF:39", "5C:0A:5B", "78:1C:5A", "A0:82:1F",
-    "E8:50:8B", "2C:91:AB", "D4:68:4D", "F4:9F:54",
+    "EC:08:6B",  # TP-Link
+    "50:C7:BF",  # TP-Link
+    "B0:BE:76",  # TP-Link
+    "F4:F2:6D",  # TP-Link
+    "A8:5E:45",  # Asus
+    "50:46:5D",  # Asus
+    "4C:1F:CC",  # Huawei (Viettel/VNPT ISP routers)
+    "54:89:98",  # Huawei
+    "C8:D7:19",  # Tenda
+    "1C:7E:E5",  # D-Link
+    "14:91:82",  # D-Link
+    "9C:3D:CF",  # Netgear
+    "F8:A4:5F",  # Xiaomi router
+)
+
+# Chuỗi capabilities thực tế từ Wi-Fi scan trên Android 10.
+_VN_CAPABILITIES = (
+    "[WPA2-PSK-CCMP][ESS]",
+    "[WPA2-PSK-CCMP][WPS][ESS]",
+    "[WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS]",
+    "[WPA3-SAE-CCMP][RSN-SAE-CCMP][ESS]",
+    "[WPA2-PSK-CCMP][RSN-PSK-CCMP][WPS][ESS]",
 )
 
 
@@ -85,17 +110,29 @@ def gen_mac(ouis: tuple = SAMSUNG_WIFI_OUIS) -> str:
 
 
 def gen_bssid_list(n: int = 6) -> list:
-    """n plausible Wi-Fi scan entries. First entry is strongest (home AP)."""
+    """n plausible Wi-Fi scan entries. First entry is strongest (home AP).
+
+    BSSIDs are AP MAC addresses (router OUIs), not phone OUIs.
+    Each BSSID is unique within the list; capabilities vary to match real scans.
+    """
     out = []
+    seen_bssids: set = set()
     for i in range(n):
+        # Regenerate until we get a BSSID not already in this profile's list.
+        for _ in range(32):
+            bssid = gen_mac(_VN_BSSID_OUIS)
+            if bssid not in seen_bssids:
+                seen_bssids.add(bssid)
+                break
         level = -50 - i * 8 - secrets.randbelow(6)
         freq = secrets.choice([2412, 2437, 2462, 5180, 5200, 5240])
+        caps = secrets.choice(_VN_CAPABILITIES)
         out.append({
-            'bssid': gen_mac(_VN_BSSID_OUIS),
+            'bssid': bssid,
             'ssid': secrets.choice(_VN_SSIDS),
             'level': level,
             'freq': freq,
-            'capabilities': '[WPA2-PSK-CCMP][ESS]',
+            'capabilities': caps,
         })
     return out
 
