@@ -1,0 +1,21 @@
+{
+  "_comment": "Xóa dòng này trước khi dùng. Sao chép thành farm-config.json và điền serial thật.",
+  "adb": "adb",
+  "registry": "farm-registry.csv",
+  "log": "farm-rotation.jsonl",
+  "interval_hours": 24,
+  "assignments": [
+    {
+      "serial": "SERIAL_ADB_DEVICE_1",
+      "profile": "profiles/tested-model-01.json",
+      "tac": "35264610",
+      "profile_id": "device-01"
+    },
+    {
+      "serial": "SERIAL_ADB_DEVICE_2",
+      "profile": "profiles/tested-model-03.json",
+      "tac": "35264610",
+      "profile_id": "device-02"
+    }
+  ]
+}
