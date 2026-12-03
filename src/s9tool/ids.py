@@ -165,8 +165,8 @@ def compact_scanlist(bssid_list_json: str) -> str:
     """Encode a bssid_list JSON string into the runtime config scalar consumed by
     android.util.HChangerWifi: bssid,level,freq,ssidB64,capsB64 joined by ';'."""
     entries = json.loads(bssid_list_json)
-    if not isinstance(entries, list) or not 1 <= len(entries) <= 8:
-        raise ValueError('bssid_list phải có 1..8 mục')
+    if not isinstance(entries, list) or not 3 <= len(entries) <= 8:
+        raise ValueError('bssid_list phải có 3..8 mục')
     parts = []
     for entry in entries:
         bssid = entry['bssid'].upper()
@@ -218,8 +218,8 @@ def validate(ids: dict) -> dict:
     if 'bssid_list' in ids:
         try:
             entries = json.loads(ids['bssid_list'])
-            if not isinstance(entries, list) or not entries:
-                raise ValueError('bssid_list trống')
+            if not isinstance(entries, list) or not 3 <= len(entries) <= 8:
+                raise ValueError('bssid_list phải có 3..8 mục')
             for entry in entries:
                 if not isinstance(entry, dict):
                     raise ValueError('mỗi entry phải là object')
