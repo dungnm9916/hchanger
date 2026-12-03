@@ -49,7 +49,12 @@
     "revision": "89b47dc2-6e79-4639-82e1-60c4077b5291",
     "createdMillis": "1791956261904",
     "install.firstMillis": "1790919461904",
-    "install.updateMillis": "1791319047872"
+    "install.updateMillis": "1791319047872",
+    "battery.enabled": "true",
+    "battery.designCapacityMah": "4500",
+    "battery.cycleCount": "150",
+    "battery.temperatureTenths": "300",
+    "battery.voltageMv": "3900"
   },
   "identity": {
     "model": "2201122G",
@@ -62,8 +67,7 @@
     "manufacturer": "Xiaomi",
     "model": "2201122G",
     "product": "zeus_eea",
-    "device": "zeus_eea",
-    "fingerprint": "samsung/starltexx/starlte:10/QP1A.190711.020/G960FXXSHFUJ2:user/release-keys"
+    "device": "zeus_eea"
   },
   "seed": 2026101409
 }

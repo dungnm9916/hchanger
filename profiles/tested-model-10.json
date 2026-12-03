@@ -49,7 +49,12 @@
     "revision": "12756a47-73ae-4cbc-b68a-2b977b510eee",
     "createdMillis": "1791956261905",
     "install.firstMillis": "1791178661905",
-    "install.updateMillis": "1791513996558"
+    "install.updateMillis": "1791513996558",
+    "battery.enabled": "true",
+    "battery.designCapacityMah": "5000",
+    "battery.cycleCount": "150",
+    "battery.temperatureTenths": "300",
+    "battery.voltageMv": "3900"
   },
   "identity": {
     "model": "CPH2449",
@@ -62,8 +67,7 @@
     "manufacturer": "OnePlus",
     "model": "CPH2449",
     "product": "CPH2449",
-    "device": "CPH2449",
-    "fingerprint": "samsung/starltexx/starlte:10/QP1A.190711.020/G960FXXSHFUJ2:user/release-keys"
+    "device": "CPH2449"
   },
   "seed": 2026101411
 }

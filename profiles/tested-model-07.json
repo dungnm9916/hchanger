@@ -49,7 +49,12 @@
     "revision": "1c0ffef4-4810-4a89-ba03-1e3e9120b661",
     "createdMillis": "1791956261904",
     "install.firstMillis": "1791178661904",
-    "install.updateMillis": "1791338926623"
+    "install.updateMillis": "1791338926623",
+    "battery.enabled": "true",
+    "battery.designCapacityMah": "5000",
+    "battery.cycleCount": "150",
+    "battery.temperatureTenths": "300",
+    "battery.voltageMv": "3900"
   },
   "identity": {
     "model": "2107113SG",
@@ -62,8 +67,7 @@
     "manufacturer": "Xiaomi",
     "model": "2107113SG",
     "product": "vili_eea",
-    "device": "vili_eea",
-    "fingerprint": "samsung/starltexx/starlte:10/QP1A.190711.020/G960FXXSHFUJ2:user/release-keys"
+    "device": "vili_eea"
   },
   "seed": 2026101408
 }
