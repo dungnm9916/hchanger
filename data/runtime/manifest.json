@@ -7,11 +7,22 @@
   "flattened_art_required": true,
   "files": [
     {
+      "target": "apex/com.android.art/javalib/core-oj.jar",
+      "file": "core-oj.jar",
+      "before_sha256": "5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9",
+      "after_sha256": "0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028",
+      "methods": [
+        "Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V",
+        "Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V",
+        "Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I"
+      ],
+      "hidden_api_members_preserved": 45481
+    },
+    {
       "target": "framework/framework.jar",
       "file": "framework.jar",
-      "before_sha256": "efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8",
-      "alternate_before_sha256": "b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58",
-      "after_sha256": "4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9",
+      "before_sha256": "df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e",
+      "after_sha256": "f072a2878c6f8a5037e4e5bb8ed902a413f890791be8f44537ac8962f23b5976",
       "methods": [
         "Landroid/hardware/SystemSensorManager;->getFullSensorList()Ljava/util/List;",
         "Landroid/hardware/camera2/CameraManager;->getCameraIdList()[Ljava/lang/String;",
@@ -22,7 +33,7 @@
         "Landroid/telephony/TelephonyManager;->getSubscriberId()Ljava/lang/String;",
         "Landroid/telephony/TelephonyManager;->getSubscriberId(I)Ljava/lang/String;"
       ],
-      "hidden_api_members_preserved": 187334
+      "hidden_api_members_preserved": 187337
     },
     {
       "target": "apex/com.android.wifi/javalib/framework-wifi.jar",

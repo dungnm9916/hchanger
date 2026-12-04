@@ -20,15 +20,14 @@ BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
 THERMAL_FILES = tuple(f'etc/HChangerRuntime/thermal-{index}-{kind}'
     for index in range(64) for kind in ('type','temp'))
 PINNED = {
-    # core-oj: already has HChangerNio from prior build_runtime_core run; identity entry
-    # (before==after) so restore_cohorts reflects the unchanged state.
-    BINARIES[0]:('76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
-                 '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'),
-    # framework: upgrade wiring HChangerSensor+HChangerCamera (classes.dex) and
-    # HChangerSim (classes3.dex) callers — all ROM callers now live-wired.
-    # after_sha256 must be updated from manifest.json after running build_runtime_patch.py.
-    BINARIES[1]:('efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8',
-                 '4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9'),
+    # core-oj: HChangerNio injection — NIO file-path redirection hook.
+    # BoCai ROM base (5514590d) → patched with HChangerNio (0399f922).
+    BINARIES[0]:('5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9',
+                 '0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028'),
+    # framework: two-pass chain built offline (telephony first, then Sensor/Camera/SIM upgrade).
+    # Install is single-shot: device sees df30e51c (BoCai ROM base) → pushed f072a287 (all hooks).
+    BINARIES[1]:('df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e',
+                 'f072a2878c6f8a5037e4e5bb8ed902a413f890791be8f44537ac8962f23b5976'),
     # framework-wifi: WifiManager.getScanResults() hook via HChangerWifi.
     BINARIES[2]:('f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3',
                  'aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665')}

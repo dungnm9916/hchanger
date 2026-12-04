@@ -11,9 +11,9 @@ import zipfile
 from runtime_dex import Dex, nio_prefix, sim_prefix, file_prefix, wifi_prefix, sensor_prefix, camera_prefix
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAMEWORK = 'efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8'
+FRAMEWORK = '52cb25e68b0725c23bacf2c7a21f2d00e2a6f7cf44ff0a4289e64ba9fa8c270a'
 FRAMEWORK_WIFI = 'f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3'
-CORE = '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'
+CORE = '0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028'
 NIO = 'Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I'
 SIM_NAMES = {'getSimOperator': 'numeric', 'getSimOperatorNumeric': 'numeric',
              'getSimOperatorNumericForPhone': 'numeric', 'getSimOperatorName': 'name',
