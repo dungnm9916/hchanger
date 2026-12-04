@@ -112,6 +112,13 @@ HIM_UPGRADE_HASHES = {
     **BATTERY_THERMAL_CORE_HASHES,
     'framework/framework.jar': '72d31fb610bdc1cef4986359300b2dd4d160a0bc736af8935cb4d6a2c1697d7e',
 }
+# HIM_UPGRADE + HChangerWifi/Sensor/Camera helper classes injected (no ROM callers yet).
+# Built 2026-12-03 from framework efa8e4fa by build_runtime_patch.py.
+HELPERS_CONTRACT = 'extended-exp1+shared-snapshot-native6-java-6'
+HELPERS_HASHES = {
+    **BATTERY_THERMAL_CORE_HASHES,
+    'framework/framework.jar': 'b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58',
+}
 
 
 def shared_snapshot_sets():
@@ -121,6 +128,7 @@ def shared_snapshot_sets():
     yield GLES20_VERSION_CONTRACT, {**BASE_HASHES, **GLES20_VERSION_HASHES}
     yield BATTERY_THERMAL_CORE_CONTRACT, {**BASE_HASHES, **BATTERY_THERMAL_CORE_HASHES}
     yield HIM_UPGRADE_CONTRACT, {**BASE_HASHES, **HIM_UPGRADE_HASHES}
+    yield HELPERS_CONTRACT, {**BASE_HASHES, **HELPERS_HASHES}
 
 
 def shared_snapshot_hashes(contract=SHARED_SNAPSHOT_CONTRACT):
@@ -137,7 +145,7 @@ def is_shared_snapshot_contract(contract):
 def shared_snapshot_native_hashes(contract):
     if not is_shared_snapshot_contract(contract):
         raise ValueError('Unknown shared snapshot contract')
-    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT,BATTERY_THERMAL_CORE_CONTRACT,HIM_UPGRADE_CONTRACT) else {}
+    return dict(NATIVE6_GPU_HASHES) if contract in (NATIVE6_SNAPSHOT_CONTRACT,GLES20_VERSION_CONTRACT,BATTERY_THERMAL_CORE_CONTRACT,HIM_UPGRADE_CONTRACT,HELPERS_CONTRACT) else {}
 
 
 def match_shared_snapshot_components(observed, *, restoring=()):

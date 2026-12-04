@@ -77,7 +77,12 @@ def main():
     if not _core_has_nio:
         pairs.append((args.core, 'apex/com.android.art/javalib/core-oj.jar', 'classes.dex', 'sun/nio/fs/HChangerNio.class'))
     if _fw_has_telephony:
-        pairs.append((args.framework, 'framework/framework.jar', 'classes3.dex', 'android/util/HChangerSim.class'))
+        # Injected as one D8 merge; nested Entry classes must travel with their outer class.
+        upgrade_helpers = sorted(p.relative_to(classes).as_posix() for name in
+                                 ('HChangerSim', 'HChangerWifi', 'HChangerSensor', 'HChangerCamera')
+                                 for p in (classes/'android/util').glob(name + '*.class'))
+        if len(upgrade_helpers) != 7: raise ValueError('Unexpected helper class set: ' + repr(upgrade_helpers))
+        pairs.append((args.framework, 'framework/framework.jar', 'classes3.dex', upgrade_helpers))
     else:
         pairs.append((args.framework, 'framework/framework.jar', 'classes3.dex', 'android/util/HChangerTelephony.class'))
     for source, target, dexname, helper in pairs:
@@ -96,7 +101,7 @@ def main():
             intermediate = build/('core-original.dex' if source == args.core else 'framework-original.dex')
             intermediate.write_bytes(original)
             min_api = 32
-            merged = d8([intermediate, classes/helper], build/('core-merge' if source == args.core else 'framework-merge'), min_api)
+            merged = d8([intermediate, *(classes/h for h in ([helper] if isinstance(helper, str) else helper))], build/('core-merge' if source == args.core else 'framework-merge'), min_api)
             dex = Dex(merged)
             if source == args.core:
                 prefixes = {NIO: nio_prefix,

@@ -24,9 +24,10 @@ PINNED = {
     BINARIES[0]:('76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
                  '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'),
     # framework: upgrade from old HChangerTelephony (numeric/name only) to + HChangerSim
-    # (iccid/imsi/phone via separate class to avoid D8 duplicate-class rejection).
+    # (iccid/imsi/phone via separate class to avoid D8 duplicate-class rejection) plus the
+    # HChangerWifi/Sensor/Camera helper classes (no ROM callers wired yet).
     BINARIES[1]:('efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8',
-                 '72d31fb610bdc1cef4986359300b2dd4d160a0bc736af8935cb4d6a2c1697d7e')}
+                 'b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58')}
 
 
 def bundle_dir():
