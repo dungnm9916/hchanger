@@ -56,6 +56,9 @@ def manifest():
         if item.get('file') not in VALID_FILES or any(
             not re.fullmatch('[0-9a-f]{64}', item.get(key,'')) for key in ('before_sha256','after_sha256')):
             raise ValueError('Manifest runtime có đường dẫn/hash không hợp lệ')
+        alt = item.get('alternate_before_sha256')
+        if alt is not None and not re.fullmatch('[0-9a-f]{64}', alt):
+            raise ValueError('Manifest runtime có alternate_before_sha256 không hợp lệ')
         pinned_pair = PINNED.get(item['target'])
         if pinned_pair is None or 'UNSET' in pinned_pair[1]:
             raise ValueError('Giá trị ghim chưa được cập nhật; chạy build_runtime_patch.py trước')
@@ -291,7 +294,10 @@ def install(rom, serial, token):
     for item in items:
         raw = rom.adb.shell(serial, 'sha256sum '+quote('/system_root/system/'+item['target']))
         actual = raw.split()[0]
-        if actual not in (item['before_sha256'], item['after_sha256']):
+        accepted = {item['before_sha256'], item['after_sha256']}
+        alt = item.get('alternate_before_sha256')
+        if alt: accepted.add(alt)
+        if actual not in accepted:
             raise DeviceError('Runtime trên máy khác bản nguồn đã kiểm tra; chưa ghi: '+item['target'])
         current[item['target']] = actual
     if all(current[item['target']] == item['after_sha256'] for item in items):

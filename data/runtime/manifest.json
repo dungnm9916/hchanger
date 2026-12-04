@@ -10,6 +10,7 @@
       "target": "framework/framework.jar",
       "file": "framework.jar",
       "before_sha256": "efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8",
+      "alternate_before_sha256": "b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58",
       "after_sha256": "4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9",
       "methods": [
         "Landroid/hardware/SystemSensorManager;->getFullSensorList()Ljava/util/List;",
