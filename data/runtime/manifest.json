@@ -24,7 +24,7 @@
       "hidden_api_members_preserved": 187334
     },
     {
-      "target": "wifi/framework-wifi.jar",
+      "target": "apex/com.android.wifi/javalib/framework-wifi.jar",
       "file": "framework-wifi.jar",
       "before_sha256": "f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3",
       "after_sha256": "aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665",

@@ -109,7 +109,7 @@ def main():
                       'classes.dex', sc_helpers, {'HChangerSensor;->', 'HChangerCamera;->'}))
         pairs.append((args.framework, 'framework/framework.jar', 'framework.jar',
                       'classes3.dex', sim_helpers, {'HChangerSim;->'}))
-        pairs.append((args.framework_wifi, 'wifi/framework-wifi.jar', 'framework-wifi.jar',
+        pairs.append((args.framework_wifi, 'apex/com.android.wifi/javalib/framework-wifi.jar', 'framework-wifi.jar',
                       'classes.dex', wifi_helpers, {'HChangerWifi;->'}))
     else:
         pairs.append((args.framework, 'framework/framework.jar', 'framework.jar',

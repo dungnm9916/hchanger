@@ -11,7 +11,7 @@ from .adb import DeviceError, quote
 
 ACTIVE = 'etc/HChangerRuntime/active.properties'
 BINARIES = ('apex/com.android.art/javalib/core-oj.jar', 'framework/framework.jar',
-            'wifi/framework-wifi.jar')
+            'apex/com.android.wifi/javalib/framework-wifi.jar')
 CPU_FILES = tuple('etc/HChangerRuntime/'+name for name in
     ('cpuinfo','possible','present',*(f'cpu{i}-maxfreq' for i in range(32))))
 BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
