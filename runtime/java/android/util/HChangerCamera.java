@@ -82,6 +82,15 @@ public final class HChangerCamera {
         return Collections.unmodifiableList(out);
     }
 
+    /** Adapter for the ROM hook: returns camera id String[] or null to fall through. */
+    public static String[] getCameraIds() {
+        List<Entry> entries = scan();
+        if (entries == null) return null;
+        String[] ids = new String[entries.size()];
+        for (int i = 0; i < ids.length; i++) ids[i] = entries.get(i).id;
+        return ids;
+    }
+
     private static String utf8(byte[] bytes) {
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }

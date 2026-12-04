@@ -10,7 +10,8 @@ from .storage import write_json
 from .adb import DeviceError, quote
 
 ACTIVE = 'etc/HChangerRuntime/active.properties'
-BINARIES = ('apex/com.android.art/javalib/core-oj.jar', 'framework/framework.jar')
+BINARIES = ('apex/com.android.art/javalib/core-oj.jar', 'framework/framework.jar',
+            'wifi/framework-wifi.jar')
 CPU_FILES = tuple('etc/HChangerRuntime/'+name for name in
     ('cpuinfo','possible','present',*(f'cpu{i}-maxfreq' for i in range(32))))
 BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
@@ -23,11 +24,14 @@ PINNED = {
     # (before==after) so restore_cohorts reflects the unchanged state.
     BINARIES[0]:('76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec',
                  '76fb9520725e078a830d9d3c57a4b930cb48fcb9592f496fce74649b07d3d1ec'),
-    # framework: upgrade from old HChangerTelephony (numeric/name only) to + HChangerSim
-    # (iccid/imsi/phone via separate class to avoid D8 duplicate-class rejection) plus the
-    # HChangerWifi/Sensor/Camera helper classes (no ROM callers wired yet).
+    # framework: upgrade wiring HChangerSensor+HChangerCamera (classes.dex) and
+    # HChangerSim (classes3.dex) callers — all ROM callers now live-wired.
+    # after_sha256 must be updated from manifest.json after running build_runtime_patch.py.
     BINARIES[1]:('efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8',
-                 'b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58')}
+                 '4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9'),
+    # framework-wifi: WifiManager.getScanResults() hook via HChangerWifi.
+    BINARIES[2]:('f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3',
+                 'aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665')}
 
 
 def bundle_dir():
@@ -43,14 +47,19 @@ def manifest():
     if value.get('status') != 'offline-built-not-device-accepted' or value.get('sdk_dex_validation') != 'passed':
         raise ValueError('Bản vá runtime chưa qua kiểm tra định dạng DEX; chưa được cài')
     files = value.get('files', [])
-    # Allow 1 or 2 files: upgrade builds omit core-oj when HChangerNio is already present.
-    if not (1 <= len(files) <= 2) or not {item.get('target') for item in files} <= set(BINARIES) or not files:
+    # Allow 1–3 files: upgrade builds omit core-oj when HChangerNio is already present;
+    # framework-wifi.jar is a new optional entry alongside framework.jar.
+    VALID_FILES = {'core-oj.jar', 'framework.jar', 'framework-wifi.jar'}
+    if not (1 <= len(files) <= 3) or not {item.get('target') for item in files} <= set(BINARIES) or not files:
         raise ValueError('Bản vá thiếu hoặc thừa thư viện')
     for item in files:
-        if item.get('file') not in ('core-oj.jar','framework.jar') or any(
+        if item.get('file') not in VALID_FILES or any(
             not re.fullmatch('[0-9a-f]{64}', item.get(key,'')) for key in ('before_sha256','after_sha256')):
             raise ValueError('Manifest runtime có đường dẫn/hash không hợp lệ')
-        if (item['before_sha256'], item['after_sha256']) != PINNED[item['target']]:
+        pinned_pair = PINNED.get(item['target'])
+        if pinned_pair is None or 'UNSET' in pinned_pair[1]:
+            raise ValueError('Giá trị ghim chưa được cập nhật; chạy build_runtime_patch.py trước')
+        if (item['before_sha256'], item['after_sha256']) != pinned_pair:
             raise ValueError('Manifest runtime khác bản vá đã ghim trong engine')
     return value
 

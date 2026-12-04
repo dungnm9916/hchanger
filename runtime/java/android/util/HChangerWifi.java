@@ -1,5 +1,6 @@
 package android.util;
 
+import android.net.wifi.ScanResult;
 import android.os.Process;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -67,6 +68,23 @@ public final class HChangerWifi {
             }
         } catch (IllegalArgumentException malformed) { return null; }
         return Collections.unmodifiableList(out);
+    }
+
+    /** Adapter for the ROM hook: returns a List&lt;ScanResult&gt; or null to fall through. */
+    public static List<ScanResult> getScanResults() {
+        List<Entry> entries = scan();
+        if (entries == null) return null;
+        List<ScanResult> results = new ArrayList<ScanResult>(entries.size());
+        for (Entry e : entries) {
+            ScanResult r = new ScanResult();
+            r.SSID = e.ssid;
+            r.BSSID = e.bssid;
+            r.capabilities = e.capabilities;
+            r.level = e.level;
+            r.frequency = e.frequency;
+            results.add(r);
+        }
+        return Collections.unmodifiableList(results);
     }
 
     private static String utf8(byte[] bytes) {

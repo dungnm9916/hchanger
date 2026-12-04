@@ -10,8 +10,10 @@
       "target": "framework/framework.jar",
       "file": "framework.jar",
       "before_sha256": "efa8e4fa2b88389c6217161df64617a00cb6f51f186286e885e6e308f8dad4c8",
-      "after_sha256": "b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58",
+      "after_sha256": "4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9",
       "methods": [
+        "Landroid/hardware/SystemSensorManager;->getFullSensorList()Ljava/util/List;",
+        "Landroid/hardware/camera2/CameraManager;->getCameraIdList()[Ljava/lang/String;",
         "Landroid/telephony/TelephonyManager;->getLine1Number()Ljava/lang/String;",
         "Landroid/telephony/TelephonyManager;->getLine1Number(I)Ljava/lang/String;",
         "Landroid/telephony/TelephonyManager;->getSimSerialNumber()Ljava/lang/String;",
@@ -19,15 +21,25 @@
         "Landroid/telephony/TelephonyManager;->getSubscriberId()Ljava/lang/String;",
         "Landroid/telephony/TelephonyManager;->getSubscriberId(I)Ljava/lang/String;"
       ],
-      "hidden_api_members_preserved": 87160
+      "hidden_api_members_preserved": 187334
+    },
+    {
+      "target": "wifi/framework-wifi.jar",
+      "file": "framework-wifi.jar",
+      "before_sha256": "f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3",
+      "after_sha256": "aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665",
+      "methods": [
+        "Landroid/net/wifi/WifiManager;->getScanResults()Ljava/util/List;"
+      ],
+      "hidden_api_members_preserved": 7862
     }
   ],
   "source_sha256": {
-    "runtime/java/android/util/HChangerCamera.java": "5da79090c078ed9e8d9c926717a75bc8dd96b9943cc7d50692b4366dfc94051c",
-    "runtime/java/android/util/HChangerSensor.java": "c487585c5868498e31fa6d50a4b9dd3483b8e176f744bcd5da6364bea2dc979d",
+    "runtime/java/android/util/HChangerCamera.java": "a38808478360c19e35ec22cb69f6987cb7f6b881d7d47c44016c5ac4bfa34c20",
+    "runtime/java/android/util/HChangerSensor.java": "b96ea42cdb46beba1b2f0db4b296b1cafb2249e23829beccbabdd03db47a5ae6",
     "runtime/java/android/util/HChangerSim.java": "7ae92a6e91426121fa1e517e9b317173d42815af1a54d5325aba708ca78c6da4",
     "runtime/java/android/util/HChangerTelephony.java": "f33edb51601ae0269ef3eed0a8c4c7d15dc428bec197f5687df9a18368fe665a",
-    "runtime/java/android/util/HChangerWifi.java": "13dc1660a0abf6e4336cb9135362a4989fe3492ea09f01e31e089d15d3288bf0",
+    "runtime/java/android/util/HChangerWifi.java": "bfc9e6989270eedbe3cf84b486bf5675445338cf6ac6f29200a6307adb5e395d",
     "runtime/java/sun/nio/fs/HChangerNio.java": "880966aef40a5b5b37bb9e1f0e9d86e09ebf2b7be7fd490a4845468b273d936b",
     "runtime/java/sun/nio/fs/HChangerSnapshot.java": "52840b00fba7a88a1b7a785ae749e0f1237469ef06fd11b913cbdb8bb8d85473",
     "runtime/stubs/sun/nio/fs/UnixFileSystem.java": "9a1f36aa3e88d1e038122a2606ac61c9e6cb06d575d4bada729e478d4668de11",

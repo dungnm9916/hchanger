@@ -228,6 +228,24 @@ def sim_prefix(kind):
     return prefix
 
 
+def wifi_prefix(dex, code):
+    if dex.u16(code) - dex.u16(code+2) < 1: raise ValueError('WiFi target lacks a scratch register')
+    method = dex.methods.index('Landroid/util/HChangerWifi;->getScanResults()Ljava/util/List;')
+    return [0x0071, method, 0, 0x000c, 0x0038, 4, 0x0011, 0]
+
+
+def sensor_prefix(dex, code):
+    if dex.u16(code) - dex.u16(code+2) < 1: raise ValueError('Sensor target lacks a scratch register')
+    method = dex.methods.index('Landroid/util/HChangerSensor;->getSensorList()Ljava/util/List;')
+    return [0x0071, method, 0, 0x000c, 0x0038, 4, 0x0011, 0]
+
+
+def camera_prefix(dex, code):
+    if dex.u16(code) - dex.u16(code+2) < 1: raise ValueError('Camera target lacks a scratch register')
+    method = dex.methods.index('Landroid/util/HChangerCamera;->getCameraIds()[Ljava/lang/String;')
+    return [0x0071, method, 0, 0x000c, 0x0038, 4, 0x0011, 0]
+
+
 def file_prefix(random_access=False):
     def prefix(dex, code):
         first = dex.u16(code)-dex.u16(code+2)+1  # constructor's File argument

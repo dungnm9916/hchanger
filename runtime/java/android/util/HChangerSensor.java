@@ -77,6 +77,42 @@ public final class HChangerSensor {
         return Collections.unmodifiableList(out);
     }
 
+    /**
+     * Adapter for the ROM hook: returns a List&lt;Sensor&gt; or null to fall through.
+     * Uses reflection because android.hardware.Sensor has a package-private constructor.
+     * Field names confirmed from device classes.dex (unchanged from AOSP Android 10).
+     */
+    @SuppressWarnings("unchecked")
+    public static List getSensorList() {
+        List<Entry> entries = scan();
+        if (entries == null) return null;
+        try {
+            Class<?> cls = Class.forName("android.hardware.Sensor");
+            java.lang.reflect.Constructor<?> ctor = cls.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            List<Object> sensors = new ArrayList<Object>(entries.size());
+            for (Entry e : entries) {
+                Object s = ctor.newInstance();
+                setField(cls, s, "mName",       e.name);
+                setField(cls, s, "mVendor",     e.vendor);
+                setField(cls, s, "mType",       e.type);
+                setField(cls, s, "mVersion",    e.version);
+                setField(cls, s, "mMaxRange",   e.maxRange);
+                setField(cls, s, "mResolution", e.resolution);
+                setField(cls, s, "mPower",      e.power);
+                setField(cls, s, "mMinDelay",   e.minDelay);
+                sensors.add(s);
+            }
+            return Collections.unmodifiableList(sensors);
+        } catch (Exception | LinkageError failure) { return null; }
+    }
+
+    private static void setField(Class<?> cls, Object obj, String name, Object value) throws Exception {
+        java.lang.reflect.Field f = cls.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(obj, value);
+    }
+
     private static String utf8(byte[] bytes) {
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
