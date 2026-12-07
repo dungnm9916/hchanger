@@ -23,6 +23,21 @@ public final class HChangerNio {
         return "r".equals(mode) ? redirectFile(file) : file;
     }
 
+    // java.nio path: Android's Files.* opens through UnixNativeDispatcher.openat
+    // (openatSupported()==true), which carries the path as raw bytes with no
+    // trailing NUL (NativeBuffers.asNativeBuffer appends it). Matched targets are
+    // pure ASCII, so UTF-8 round-trips exactly; any other input returns the
+    // original array unchanged, so non-matching opens are never disturbed.
+    public static byte[] redirectAt(byte[] path, int flags) {
+        if (path == null) return path;
+        try {
+            String replacement = redirectName(new String(path, "UTF-8"), flags);
+            return replacement == null ? path : replacement.getBytes("UTF-8");
+        } catch (Exception | LinkageError failure) {
+            return path;
+        }
+    }
+
     private static String redirectName(String name, int flags) {
         // O_ACCMODE, O_CREAT, O_EXCL, O_TRUNC, O_APPEND, O_DIRECTORY, O_PATH.
         if ((flags & (3 | 64 | 128 | 512 | 1024 | 65536 | 2097152)) != 0) return null;

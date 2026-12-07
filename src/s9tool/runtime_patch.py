@@ -20,10 +20,14 @@ BATTERY_FILES = tuple('etc/HChangerRuntime/battery-'+leaf for leaf in
 THERMAL_FILES = tuple(f'etc/HChangerRuntime/thermal-{index}-{kind}'
     for index in range(64) for kind in ('type','temp'))
 PINNED = {
-    # core-oj: HChangerNio injection — NIO file-path redirection hook.
-    # BoCai ROM base (5514590d) → patched with HChangerNio (0399f922).
+    # core-oj: HChangerNio injection — NIO file-path redirection hook, now incl.
+    # the openat(I[BII)I) hook that closes the java.nio gap (Files.readAllBytes
+    # opens via openat, bypassing the UnixPath open() hook). Rebuilt from stock
+    # BoCai ROM base (5514590d) by scripts/build_runtime_core.py at HEAD → a8983d52.
+    # Fresh reproducible lineage, NOT the earlier shipped 0399f922 (unreproducible
+    # from HEAD); a device already at 0399f922 upgrades via alternate_before_sha256.
     BINARIES[0]:('5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9',
-                 '0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028'),
+                 'a8983d5243f6029d04fff577e4ce6db19772292da268f9a7968fbc2eb13720a3'),
     # framework: two-pass chain built offline (telephony first, then Sensor/Camera/SIM upgrade).
     # Install is single-shot: device sees df30e51c (BoCai ROM base) → pushed f072a287 (all hooks).
     BINARIES[1]:('df30e51c7d3142e20c60b024497401a58c928066adaebade3b2c0131b677a91e',

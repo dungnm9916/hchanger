@@ -209,6 +209,17 @@ def nio_prefix(dex, code):
     return [0x2071, method, path | flags << 4, 0x000c | path << 8]
 
 
+def openat_prefix(dex, code):
+    # openat(int dfd, byte[] path, int flags, int mode): param0=dfd, param1=path,
+    # param2=flags. Replace the byte[] path with HChangerNio.redirectAt(path, flags).
+    regs, ins = dex.u16(code), dex.u16(code+2)
+    base = regs - ins
+    path, flags = base+1, base+2
+    if flags > 15: raise ValueError('Unexpected openat register layout')
+    method = dex.methods.index('Lsun/nio/fs/HChangerNio;->redirectAt([BI)[B')
+    return [0x2071, method, path | flags << 4, 0x000c | path << 8]
+
+
 def sim_prefix(kind):
     def prefix(dex, code):
         if dex.u16(code)-dex.u16(code+2) < 1: raise ValueError('SIM target lacks a scratch register')

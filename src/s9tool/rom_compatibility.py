@@ -117,7 +117,43 @@ HIM_UPGRADE_HASHES = {
 HELPERS_CONTRACT = 'extended-exp1+shared-snapshot-native6-java-6'
 HELPERS_HASHES = {
     **BATTERY_THERMAL_CORE_HASHES,
-    'framework/framework.jar': 'b547e66382b11f8896a9275a9116ec746a1d813094544a4c203467a86336aa58',
+    # Corrected 2026-12-08: this must equal data/runtime/manifest.json's own
+    # after_sha256 for framework.jar (computed by build_runtime_patch.py from
+    # the bytes it actually wrote), not a value transcribed from an earlier
+    # build attempt. The two disagreed (b547e663... vs the real 4f55ca84...),
+    # which silently breaks mount(..., allow_shared_restore=True) for this
+    # contract. Verified against both manifest.json and a pulled device copy.
+    'framework/framework.jar': '4f55ca84c60e8280d9cb607b0418721a1c1c8d6bfb858271df84b263b08bb7a9',
+}
+# BoCai ROM runtime cohort (commit 0cb8be2 "rebuild patches for BoCai ROM base").
+# Distinct lineage from java-1..java-6: NIO + battery/thermal live in core-oj
+# (0399f922), telephony/sensor/camera in framework.jar (f072a287), and the
+# WifiManager.getScanResults hook moved into framework-wifi.jar (aa55a7f5) at the
+# apex path. services.jar and the native libs stay at the BASE_HASHES stock bytes.
+# Pins equal data/runtime/manifest.json after_sha256 (what build_runtime_patch.py
+# wrote) and a device copy pulled from SM-G960F 1cc846eb12037ece after TWRP
+# install + Android boot. No GLES/native override: see shared_snapshot_native_hashes.
+BOCAI_RUNTIME_CONTRACT = 'extended-exp1+bocai-runtime-1'
+BOCAI_RUNTIME_HASHES = {
+    'apex/com.android.art/javalib/core-oj.jar': '0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028',
+    'framework/framework.jar': 'f072a2878c6f8a5037e4e5bb8ed902a413f890791be8f44537ac8962f23b5976',
+    'apex/com.android.wifi/javalib/framework-wifi.jar': 'aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665',
+}
+# BoCai lineage with the openat(I[BII)I) NIO redirect added to core-oj, closing
+# the java.nio gap: Android Files.readAllBytes opens via openat, which bypassed
+# the UnixPath open() hook (cpu.maxFrequenciesKHz / cpu.identities read stale).
+# core-oj rebuilt from stock 5514590d by scripts/build_runtime_core.py at HEAD
+# (HChangerNio.redirectAt + runtime_dex.openat_prefix) → a8983d52. This is a FRESH,
+# reproducible core, NOT the shipped 0399f922 (which HEAD does not reproduce).
+# framework.jar (f072a287) references no sun.nio.fs.HChanger* class, so it is
+# unchanged and stays at the BoCai bytes; framework-wifi.jar likewise. Pins equal
+# the data/runtime manifest after_sha256. Offline-qualified; device acceptance is
+# established only by runtime-install + change + verify on the physical S9.
+BOCAI_OPENAT_CONTRACT = 'extended-exp1+bocai-runtime-2'
+BOCAI_OPENAT_HASHES = {
+    'apex/com.android.art/javalib/core-oj.jar': 'a8983d5243f6029d04fff577e4ce6db19772292da268f9a7968fbc2eb13720a3',
+    'framework/framework.jar': 'f072a2878c6f8a5037e4e5bb8ed902a413f890791be8f44537ac8962f23b5976',
+    'apex/com.android.wifi/javalib/framework-wifi.jar': 'aa55a7f52ad807539990f2a72f2fffc75dcd8f09d1c825dbb1dc510d7c7cd665',
 }
 
 
@@ -129,6 +165,8 @@ def shared_snapshot_sets():
     yield BATTERY_THERMAL_CORE_CONTRACT, {**BASE_HASHES, **BATTERY_THERMAL_CORE_HASHES}
     yield HIM_UPGRADE_CONTRACT, {**BASE_HASHES, **HIM_UPGRADE_HASHES}
     yield HELPERS_CONTRACT, {**BASE_HASHES, **HELPERS_HASHES}
+    yield BOCAI_RUNTIME_CONTRACT, {**BASE_HASHES, **BOCAI_RUNTIME_HASHES}
+    yield BOCAI_OPENAT_CONTRACT, {**BASE_HASHES, **BOCAI_OPENAT_HASHES}
 
 
 def shared_snapshot_hashes(contract=SHARED_SNAPSHOT_CONTRACT):

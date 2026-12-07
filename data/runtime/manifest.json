@@ -10,11 +10,12 @@
       "target": "apex/com.android.art/javalib/core-oj.jar",
       "file": "core-oj.jar",
       "before_sha256": "5514590d4a34e66f628eb8f3fa58d026916fb150ff0be1fba260de375dd0a8a9",
-      "after_sha256": "0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028",
+      "after_sha256": "a8983d5243f6029d04fff577e4ce6db19772292da268f9a7968fbc2eb13720a3",
       "methods": [
         "Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V",
         "Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V",
-        "Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I"
+        "Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I",
+        "Lsun/nio/fs/UnixNativeDispatcher;->openat(I[BII)I"
       ],
       "hidden_api_members_preserved": 45481
     },
@@ -52,7 +53,7 @@
     "runtime/java/android/util/HChangerSim.java": "7ae92a6e91426121fa1e517e9b317173d42815af1a54d5325aba708ca78c6da4",
     "runtime/java/android/util/HChangerTelephony.java": "f33edb51601ae0269ef3eed0a8c4c7d15dc428bec197f5687df9a18368fe665a",
     "runtime/java/android/util/HChangerWifi.java": "bfc9e6989270eedbe3cf84b486bf5675445338cf6ac6f29200a6307adb5e395d",
-    "runtime/java/sun/nio/fs/HChangerNio.java": "880966aef40a5b5b37bb9e1f0e9d86e09ebf2b7be7fd490a4845468b273d936b",
+    "runtime/java/sun/nio/fs/HChangerNio.java": "0618b6474e47e4b4139088ec30f019fc66fbfa14827327432a8111fea01efa32",
     "runtime/java/sun/nio/fs/HChangerSnapshot.java": "52840b00fba7a88a1b7a785ae749e0f1237469ef06fd11b913cbdb8bb8d85473",
     "runtime/stubs/sun/nio/fs/UnixFileSystem.java": "9a1f36aa3e88d1e038122a2606ac61c9e6cb06d575d4bada729e478d4668de11",
     "runtime/stubs/sun/nio/fs/UnixPath.java": "5ee792ea20df0081c4b3dad1d95291798ce8a548ad0ba89deba482dc155865b8",

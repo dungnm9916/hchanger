@@ -8,13 +8,14 @@ import os
 from pathlib import Path
 import subprocess
 import zipfile
-from runtime_dex import Dex, nio_prefix, sim_prefix, file_prefix, wifi_prefix, sensor_prefix, camera_prefix
+from runtime_dex import Dex, nio_prefix, openat_prefix, sim_prefix, file_prefix, wifi_prefix, sensor_prefix, camera_prefix
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAMEWORK = '52cb25e68b0725c23bacf2c7a21f2d00e2a6f7cf44ff0a4289e64ba9fa8c270a'
 FRAMEWORK_WIFI = 'f6e321e02a85d1d2729de4ab3691c5b1a1481656a7f3d59e97cafbd8772455a3'
 CORE = '0399f922093b85e4d2ed369b68ee3b6fb7be17c2b63064db6559723936ebe028'
 NIO = 'Lsun/nio/fs/UnixNativeDispatcher;->open(Lsun/nio/fs/UnixPath;II)I'
+OPENAT = 'Lsun/nio/fs/UnixNativeDispatcher;->openat(I[BII)I'
 SIM_NAMES = {'getSimOperator': 'numeric', 'getSimOperatorNumeric': 'numeric',
              'getSimOperatorNumericForPhone': 'numeric', 'getSimOperatorName': 'name',
              'getSimOperatorNameForPhone': 'name', 'getNetworkOperator': 'numeric',
@@ -151,6 +152,9 @@ def main():
             prefixes = {NIO: nio_prefix,
                 'Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V': file_prefix(),
                 'Ljava/io/RandomAccessFile;-><init>(Ljava/io/File;Ljava/lang/String;)V': file_prefix(True)}
+            # Android java.nio opens via openat(dfd, byte[], flags, mode) when
+            # openatSupported()==true, bypassing the UnixPath open() hook; redirect it too.
+            if OPENAT in dex.methods: prefixes[OPENAT] = openat_prefix
         elif dexname == 'classes.dex' and staged_name == 'framework.jar' and _fw_has_telephony:
             # Sensor: SystemSensorManager.getFullSensorList()
             # Camera: CameraManager.getCameraIdList()
