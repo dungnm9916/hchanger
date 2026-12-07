@@ -365,7 +365,8 @@ def verify(adb, serial, apk, output, profile=None, *, package=PACKAGE):
             checks.append({'key':'cpu.maxFrequenciesKHz','expected':expected,'observed':values,
                            'status':'unverified' if not comparable else 'match' if all(v==expected for v in values) else 'different'})
             for key, field in (('cpu.streamMaxFrequenciesKHz','cpuStreamMaxFrequenciesKHz'),
-                               ('cpu.randomAccessMaxFrequenciesKHz','cpuRandomAccessMaxFrequenciesKHz')):
+                               ('cpu.randomAccessMaxFrequenciesKHz','cpuRandomAccessMaxFrequenciesKHz'),
+                               ('cpu.osMaxFrequenciesKHz','cpuOsMaxFrequenciesKHz')):
                 values=[sample.get(field) for sample in samples]
                 comparable=bool(values) and all(isinstance(v,list) and len(v)==len(expected) and None not in v for v in values)
                 checks.append({'key':key,'expected':expected,'observed':values,
